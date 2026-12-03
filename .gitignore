@@ -1,0 +1,11 @@
+# real checklists and scan data never belong in the repo
+*.ckl
+*.cklb
+*.nessus
+*.csv
+*.pdf
+*.json
+*.zip
+__pycache__/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compliance Workbench</title>
+<style>
+/* Shell: a thin bar with one tab per tool. Each tool runs in its own frame,
+   so its styles, element IDs and script variables can't collide with the others. */
+:root{color-scheme:light dark;--bar:#0e1114;--bar-ink:#fff;--bar-mute:#9aa5b1;--tab:#252b31;--tab-line:#3a434c;--accent:#e8251a;--bg:light-dark(#f4f5f7,#14171d)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{display:flex;flex-direction:column;background:var(--bg);font:14px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif}
+#bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:6px 14px;background:var(--bar);color:var(--bar-ink)}
+#bar h1{margin:0;font-size:16px;font-weight:600;white-space:nowrap}
+#bar h1 span{color:var(--bar-mute);font-weight:400;font-size:12px;margin-left:6px}
+#tabs{display:flex;gap:4px}
+#tabs button{font:inherit;cursor:pointer;color:var(--bar-ink);background:var(--tab);border:1px solid var(--tab-line);border-radius:6px;padding:5px 14px}
+#tabs button:hover{border-color:var(--bar-mute)}
+#tabs button[aria-selected=true]{background:var(--accent);border-color:var(--accent);font-weight:600}
+#tabs button:focus-visible{outline:3px solid #7fb0ff;outline-offset:2px}
+#bar .note{margin-left:auto;color:var(--bar-mute);font-size:12px}
+#frames{flex:1;position:relative;min-height:0}
+#frames iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+#frames iframe[hidden]{display:none}
+</style>
+</head>
+<body>
+<div id="bar">
+  <h1>Compliance Workbench<span>v@@VERSION@@</span></h1>
+  <div id="tabs" role="tablist"></div>
+  <div class="note">Runs entirely in this browser. Nothing is uploaded.</div>
+</div>
+<div id="frames"></div>
+<script>
+/* Built by build.py: the full source of each tool, as JSON strings. */
+const MODULE_SRC = /*@@MODULES@@*/;
+</script>
+<script>
+{
+const VERSION = '@@VERSION@@';
+// Each tool keeps its own saved data under its own keys (scw.* and acasrr.*),
+// so they never overwrite each other. The shell uses cwb.*.
+const TOOLS = [
+  {key:'stig', label:'STIG Checklists'},
+  {key:'acas', label:'ACAS Scans'}
+];
+const tabs = document.getElementById('tabs');
+const frames = document.getElementById('frames');
+const loaded = {};
+let current = null;
+
+const saved = (()=>{ try{ return localStorage.getItem('cwb.tab'); }catch(e){ return null; } })();
+
+function frameFor(t){
+  if(loaded[t.key]) return loaded[t.key];
+  const f = document.createElement('iframe');
+  f.title = t.label;
+  // srcdoc keeps the frame on this page's origin, so the tools keep
+  // localStorage, file pickers and folder access the same as when run alone.
+  f.srcdoc = MODULE_SRC[t.key];
+  f.addEventListener('load', ()=>{ if(current===t.key) syncTitle(t); });
+  frames.appendChild(f);
+  loaded[t.key] = f;
+  return f;
+}
+
+function syncTitle(t){
+  let inner = '';
+  try{ inner = loaded[t.key].contentDocument.title; }catch(e){}
+  document.title = (inner || t.label) + ' · Compliance Workbench';
+}
+
+function show(key){
+  const t = TOOLS.find(x=>x.key===key) || TOOLS[0];
+  current = t.key;
+  const f = frameFor(t);       // a tool loads the first time you open its tab, then stays open
+  for(const k in loaded) loaded[k].hidden = (k !== t.key);
+  for(const b of tabs.children) b.setAttribute('aria-selected', b.dataset.key===t.key);
+  syncTitle(t);
+  try{ localStorage.setItem('cwb.tab', t.key); }catch(e){}
+  try{ f.contentWindow.focus(); }catch(e){}
+}
+
+for(const t of TOOLS){
+  const b = document.createElement('button');
+  b.setAttribute('role','tab');
+  b.dataset.key = t.key;
+  b.textContent = t.label;
+  b.addEventListener('click', ()=>show(t.key));
+  tabs.appendChild(b);
+}
+
+show(saved);
+}
+</script>
+</body>
+</html>
