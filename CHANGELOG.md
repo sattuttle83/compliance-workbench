@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 2.1.0 - 2026-12-03
+
+- **System Summary tab.** One page per system: each host's open STIG findings (CAT I/II/III, not reviewed, % reviewed) next to its open ACAS findings (Critical/High/Medium/Low, overdue), with totals.
+  - Uses whatever is open right now: the checklists on the STIG tab and the checked scans on the ACAS tab. Findings marked Done on the ACAS tab are left out.
+  - Hosts are matched by short name, NetBIOS name or IP. The page lists hosts that are in the scans with no checklist, and hosts with checklists that aren't in the scans.
+  - Download CSV, and Print / Save as PDF with the system name, preparer and marking from the ACAS tab. The marking prints at the top and bottom of every page.
+- **Backup and Restore** buttons in the top bar. Backup saves every saved setting from both tools (My info, templates, drafts, Done marks, report details, due-date settings) to one .json file. Restore loads one back after you confirm, replacing the current settings, and reloads the workbench. Checklist and scan files are not part of the backup.
+- **Network blocked.** The page now tells the browser to refuse every network request from the workbench and both tools, so nothing can be sent anywhere. File pickers, folder save-back, downloads, browser storage and printing still work. The top bar says "Offline · network blocked".
+- Each tool has a small read-only `cwbSummary()` function the summary tab calls to count findings. It doesn't change either tool's behavior.
+
 ## 2.0.0 - 2026-12-03
 
 First release of the combined workbench.

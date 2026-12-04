@@ -3,18 +3,22 @@
 One offline HTML file that combines the **STIG Comment Writer** and the **ACAS Report Reader**. It runs fully offline, so it can be carried into an air-gapped environment.
 
 ## Use it
-1. Download `compliance-workbench-v2.0.0.html` (the version is in the file name), copy it to the machine, and open it in Edge or Chrome.
+1. Download `compliance-workbench-v2.1.0.html` (the version is in the file name), copy it to the machine, and open it in Edge or Chrome.
 2. Use the tabs at the top to switch tools:
    - **STIG Checklists**: the STIG Comment Writer (v1.3.5). Open checklists, evaluate rules and write comments from your templates.
    - **ACAS Scans**: the ACAS Report Reader (v1.2.1). Load scan .zip, .nessus or .csv files and work the Fix Plan.
+   - **System Summary**: each host's open STIG findings next to its open ACAS findings, from whatever is open in the other two tabs. Download it as CSV or print it to PDF. It also lists hosts that are scanned but have no checklist, and the reverse.
+3. Use **Backup** in the top bar now and then. It saves all your settings from both tools (My info, templates, drafts, Done marks, report details, due dates) to one file. **Restore** loads it back, for example after a browser reset or on another machine.
 
-Each tool keeps its work while you switch tabs, and the workbench reopens on the last tab you used. Your saved settings (My info, templates, done checkmarks, SLA settings) are stored in the browser the same way as in the standalone tools.
+Each tool keeps its work while you switch tabs, and the workbench reopens on the last tab you used.
+
+The page blocks all network access (a Content-Security-Policy in the page), so nothing can be sent anywhere, even by mistake. Your saved settings (My info, templates, done checkmarks, SLA settings) are stored in the browser the same way as in the standalone tools.
 
 ## How it's built
-Each tool runs in its own frame inside the workbench page, so their styles, element IDs and script names can't clash. The frames stay on the page's own origin, so file pickers, folder access, browser storage and printing work the same as in the standalone tools.
+Each tool runs in its own frame inside the workbench page, so their styles, element IDs and script names can't clash. The frames stay on the page's own origin, so file pickers, folder access, browser storage and printing work the same as in the standalone tools. Each tool's source has one addition at the end of its script: a read-only `cwbSummary()` function that the System Summary tab calls to count findings.
 
 ```
-src/shell.html                       the tab bar and frame host
+src/shell.html                       the tab bar, frame host, System Summary, backup/restore
 src/modules/stig-comment-writer.html STIG Comment Writer source
 src/modules/acas-report-reader.html  ACAS Report Reader source
 VERSION                              current version, e.g. 2.0.0

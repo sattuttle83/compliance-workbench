@@ -2,36 +2,103 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Network block: the browser refuses every network request from this page and
+     from both tools (their frames inherit this rule). Only the page's own inline
+     code and styles, plus data:/blob: images, are allowed. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Compliance Workbench</title>
 <style>
 /* Shell: a thin bar with one tab per tool. Each tool runs in its own frame,
    so its styles, element IDs and script variables can't collide with the others. */
-:root{color-scheme:light dark;--bar:#0e1114;--bar-ink:#fff;--bar-mute:#9aa5b1;--tab:#252b31;--tab-line:#3a434c;--accent:#e8251a;--bg:light-dark(#f4f5f7,#14171d)}
+:root{color-scheme:light dark;--bar:#0e1114;--bar-ink:#fff;--bar-mute:#9aa5b1;--tab:#252b31;--tab-line:#3a434c;--accent:#e8251a;--bg:light-dark(#f4f5f7,#14171d);
+  --panel:light-dark(#fff,#1c2028);--ink:light-dark(#1d2330,#e6e9ef);--muted:light-dark(#5d6678,#9aa3b5);--line:light-dark(#d9dde5,#303644);
+  --bad:light-dark(#b42318,#ff8a80);--bad-bg:light-dark(#fdecea,#3a1d1d);--warn:light-dark(#9a6700,#f0c560);--good:light-dark(#18794e,#6fd3a0)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
-body{display:flex;flex-direction:column;background:var(--bg);font:14px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:14px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif}
 #bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:6px 14px;background:var(--bar);color:var(--bar-ink)}
 #bar h1{margin:0;font-size:16px;font-weight:600;white-space:nowrap}
 #bar h1 span{color:var(--bar-mute);font-weight:400;font-size:12px;margin-left:6px}
 #tabs{display:flex;gap:4px}
-#tabs button{font:inherit;cursor:pointer;color:var(--bar-ink);background:var(--tab);border:1px solid var(--tab-line);border-radius:6px;padding:5px 14px}
-#tabs button:hover{border-color:var(--bar-mute)}
+#bar button{font:inherit;cursor:pointer;color:var(--bar-ink);background:var(--tab);border:1px solid var(--tab-line);border-radius:6px;padding:5px 14px}
+#bar button:hover{border-color:var(--bar-mute)}
 #tabs button[aria-selected=true]{background:var(--accent);border-color:var(--accent);font-weight:600}
-#tabs button:focus-visible{outline:3px solid #7fb0ff;outline-offset:2px}
-#bar .note{margin-left:auto;color:var(--bar-mute);font-size:12px}
+#bar button:focus-visible{outline:3px solid #7fb0ff;outline-offset:2px}
+#bar .right{margin-left:auto;display:flex;align-items:center;gap:8px}
+#bar .right button{padding:4px 10px;font-size:13px}
+#bar .note{color:var(--bar-mute);font-size:12px}
 #frames{flex:1;position:relative;min-height:0}
 #frames iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
-#frames iframe[hidden]{display:none}
+#frames iframe[hidden],#summary[hidden]{display:none}
+
+/* System Summary */
+#summary{position:absolute;inset:0;overflow:auto;padding:16px 20px 40px}
+#summary .head{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+#summary h2{margin:0;font-size:18px}
+#summary .head .sp{flex:1}
+#summary button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+#summary button:hover{border-color:var(--ink)}
+.src{color:var(--muted);font-size:13px;margin:2px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:14px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.card h3{margin:0 0 8px;font-size:13px;color:var(--muted);font-weight:600}
+.nums{display:flex;gap:18px;flex-wrap:wrap}
+.num b{display:block;font-size:22px;line-height:1.1}
+.num span{font-size:12px;color:var(--muted)}
+.num.hot b{color:var(--bad)}
+.notes{margin:0 0 12px;padding:0;list-style:none}
+.notes li{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:6px;padding:7px 10px;margin:6px 0;font-size:13px}
+table.sum{border-collapse:collapse;width:100%;background:var(--panel);font-size:13px}
+table.sum th,table.sum td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+table.sum th{background:var(--bg);font-weight:600;font-size:12px}
+table.sum th.grp{text-align:center}
+table.sum td.r,table.sum th.r{text-align:right}
+table.sum td.hot{color:var(--bad);font-weight:700;background:var(--bad-bg)}
+table.sum td.none{color:var(--muted);font-style:italic}
+table.sum tfoot td{font-weight:700;background:var(--bg)}
+.host small{display:block;color:var(--muted);font-size:11.5px}
+.empty{max-width:640px;margin:50px auto;color:var(--muted)}
+.empty h2{color:var(--ink)}
+table.pg{width:100%;border-collapse:collapse}
+table.pg>thead>tr>td,table.pg>tfoot>tr>td,table.pg>tbody>tr>td{padding:0;border:0}
+.mark{display:none;text-align:center;font-weight:700;font-size:12px;padding:2px 0 6px}
+#restoreIn{display:none}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+#toast.show{opacity:1}
+
+@media print{
+  @page{margin:16mm 12mm}
+  body{display:block;height:auto;background:#fff;color:#000}
+  #bar,#frames iframe,#summary .noprint,#toast{display:none!important}
+  #frames,#summary{position:static;overflow:visible;padding:0}
+  .card,table.sum,.notes li{background:#fff;border-color:#999}
+  table.sum th,table.sum td{border-color:#999}
+  table.sum th,table.sum tfoot td{background:#eee}
+  table.sum td.hot{background:#fde8e6;color:#a00}
+  table.sum thead{display:table-header-group}
+  table.sum tfoot{display:table-row-group}
+  .cards{grid-template-columns:repeat(3,1fr)}
+  table.sum tr{break-inside:avoid}
+  .mark{display:block}
+  table.pg>thead{display:table-header-group}
+  table.pg>tfoot{display:table-footer-group}
+}
 </style>
 </head>
 <body>
 <div id="bar">
   <h1>Compliance Workbench<span>v@@VERSION@@</span></h1>
   <div id="tabs" role="tablist"></div>
-  <div class="note">Runs entirely in this browser. Nothing is uploaded.</div>
+  <div class="right">
+    <span class="note" title="This page blocks all network access, so nothing can be sent anywhere.">Offline · network blocked</span>
+    <button id="btnBackup" title="Save all saved settings from both tools to one file">Backup</button>
+    <button id="btnRestore" title="Load settings from a backup file">Restore</button>
+    <input type="file" id="restoreIn" accept=".json,application/json">
+  </div>
 </div>
-<div id="frames"></div>
+<div id="frames"><div id="summary" hidden></div></div>
+<div id="toast"></div>
 <script>
 /* Built by build.py: the full source of each tool, as JSON strings. */
 const MODULE_SRC = /*@@MODULES@@*/;
@@ -41,17 +108,30 @@ const MODULE_SRC = /*@@MODULES@@*/;
 const VERSION = '@@VERSION@@';
 // Each tool keeps its own saved data under its own keys (scw.* and acasrr.*),
 // so they never overwrite each other. The shell uses cwb.*.
+const KEY_PREFIXES = ['scw.', 'acasrr.', 'cwb.'];
 const TOOLS = [
   {key:'stig', label:'STIG Checklists'},
-  {key:'acas', label:'ACAS Scans'}
+  {key:'acas', label:'ACAS Scans'},
+  {key:'sum',  label:'System Summary', native:true}
 ];
 const tabs = document.getElementById('tabs');
 const frames = document.getElementById('frames');
+const sumEl = document.getElementById('summary');
 const loaded = {};
 let current = null;
 
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg, ms){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'), ms||2600); }
+const today = () => { const d=new Date(), p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; };
+function download(name, text, type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text], {type}));
+  a.download=name; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
 const saved = (()=>{ try{ return localStorage.getItem('cwb.tab'); }catch(e){ return null; } })();
 
+/* ---------------- Tabs and frames ---------------- */
 function frameFor(t){
   if(loaded[t.key]) return loaded[t.key];
   const f = document.createElement('iframe');
@@ -67,19 +147,21 @@ function frameFor(t){
 
 function syncTitle(t){
   let inner = '';
-  try{ inner = loaded[t.key].contentDocument.title; }catch(e){}
+  if(!t.native){ try{ inner = loaded[t.key].contentDocument.title; }catch(e){} }
   document.title = (inner || t.label) + ' · Compliance Workbench';
 }
 
 function show(key){
   const t = TOOLS.find(x=>x.key===key) || TOOLS[0];
   current = t.key;
-  const f = frameFor(t);       // a tool loads the first time you open its tab, then stays open
+  const f = t.native ? null : frameFor(t);   // a tool loads the first time you open its tab, then stays open
   for(const k in loaded) loaded[k].hidden = (k !== t.key);
+  sumEl.hidden = !t.native;
+  if(t.native) renderSummary();
   for(const b of tabs.children) b.setAttribute('aria-selected', b.dataset.key===t.key);
   syncTitle(t);
   try{ localStorage.setItem('cwb.tab', t.key); }catch(e){}
-  try{ f.contentWindow.focus(); }catch(e){}
+  try{ (f ? f.contentWindow : sumEl).focus(); }catch(e){}
 }
 
 for(const t of TOOLS){
@@ -90,6 +172,183 @@ for(const t of TOOLS){
   b.addEventListener('click', ()=>show(t.key));
   tabs.appendChild(b);
 }
+
+/* ---------------- Backup and restore ---------------- */
+// One file with every saved setting from both tools: My info, templates, drafts,
+// Done marks, report details and due-date settings. Not the checklists or scans
+// themselves: those stay in their own files.
+function ourKeys(){
+  const out = {};
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k = localStorage.key(i);
+      if(KEY_PREFIXES.some(p=>k.startsWith(p))) out[k] = localStorage.getItem(k);
+    }
+  }catch(e){ return null; }
+  return out;
+}
+document.getElementById('btnBackup').addEventListener('click', ()=>{
+  const keys = ourKeys();
+  if(!keys){ toast('This browser is blocking saved settings, so there is nothing to back up.'); return; }
+  const n = Object.keys(keys).length;
+  if(!n){ toast('No saved settings yet. Set My info, templates or Done marks first.'); return; }
+  const body = {app:'compliance-workbench', kind:'settings-backup', version:VERSION, saved:new Date().toISOString(), keys};
+  download(`compliance-workbench-backup-${today()}.json`, JSON.stringify(body, null, 1), 'application/json');
+  toast(`Backed up ${n} saved setting${n===1?'':'s'}`);
+});
+document.getElementById('btnRestore').addEventListener('click', ()=>{
+  const inp = document.getElementById('restoreIn'); inp.value=''; inp.click();
+});
+document.getElementById('restoreIn').addEventListener('change', async e=>{
+  const file = e.target.files[0]; if(!file) return;
+  let o;
+  try{ o = JSON.parse((await file.text()).replace(/^﻿/,'')); }catch(err){ toast(`${file.name} is not a backup file (not valid JSON).`, 5000); return; }
+  if(!o || o.app!=='compliance-workbench' || o.kind!=='settings-backup' || !o.keys || typeof o.keys!=='object'){
+    toast(`${file.name} is not a Compliance Workbench backup.`, 5000); return;
+  }
+  const keys = Object.entries(o.keys).filter(([k,v])=>KEY_PREFIXES.some(p=>k.startsWith(p)) && typeof v==='string');
+  if(!keys.length){ toast('That backup has no settings in it.'); return; }
+  const when = o.saved ? new Date(o.saved).toLocaleString() : 'an unknown date';
+  const unsaved = stigSnapshot().checklists.some(c=>c.dirty);
+  const msg = `Restore ${keys.length} saved setting${keys.length===1?'':'s'} from ${file.name} (backed up ${when})?\n\n`
+    + `This replaces My info, templates, drafts, Done marks, report details and due-date settings in this browser.\n\n`
+    + `The workbench then reloads, so open checklists and loaded scans close. `
+    + (unsaved ? `You have checklist changes that are NOT saved yet. Cancel and click Save checklists first.` : `Your checklist and scan files are not changed.`);
+  if(!confirm(msg)) return;
+  try{
+    for(const k of Object.keys(ourKeys()||{})) localStorage.removeItem(k);
+    for(const [k,v] of keys) localStorage.setItem(k, v);
+  }catch(err){ toast('This browser would not save the settings: '+err.message, 6000); return; }
+  location.reload();
+});
+
+/* ---------------- System Summary ---------------- */
+function snapshot(key){
+  const f = loaded[key];
+  if(!f) return null;                                   // tab never opened
+  try{ return f.contentWindow.cwbSummary ? f.contentWindow.cwbSummary() : null; }catch(e){ return null; }
+}
+const stigSnapshot = () => snapshot('stig') || {checklists:[]};
+function storedMeta(){ try{ return JSON.parse(localStorage.getItem('acasrr.meta')||'{}')||{}; }catch(e){ return {}; } }
+
+const isIP = s => /^[\d.]+$/.test(s) || /^[0-9a-f:]+$/i.test(s) && s.includes(':');
+const hostKey = s => { s=String(s||'').trim().toLowerCase(); return !s ? '' : isIP(s) ? s : s.split('.')[0]; };
+
+// Join both tools on host name: short name (before the first dot), NetBIOS name or IP.
+function buildRows(stig, acas){
+  const rows = new Map();
+  for(const c of stig.checklists){
+    const k = hostKey(c.host) || ('file:'+c.file);
+    let r = rows.get(k);
+    if(!r){ r = {name:c.host || c.file, os:'', stig:{cks:0, stigs:new Set(), c1:0, c2:0, c3:0, nr:0, total:0, dirty:false}, acas:null}; rows.set(k, r); }
+    const s=r.stig; s.cks++; c.stigs.forEach(x=>s.stigs.add(x));
+    s.c1+=c.n.open.high; s.c2+=c.n.open.medium; s.c3+=c.n.open.low; s.nr+=c.n.nr; s.total+=c.n.total; s.dirty ||= c.dirty;
+  }
+  for(const h of (acas ? acas.hosts : [])){
+    const aliases = [h.netbios, h.fqdn, h.ip, h.name].map(hostKey).filter(Boolean);
+    let k = aliases.find(a=>rows.has(a) && !rows.get(a).acas);
+    let r = k ? rows.get(k) : null;
+    if(!r){ k = aliases[0] || h.key; r = {name:h.name, os:'', stig:null, acas:null}; rows.set(k+'#acas'+rows.size, r); }
+    r.name = h.name || r.name;                          // the scan's short name reads cleanest
+    r.acas = {crit:h.c[4], high:h.c[3], med:h.c[2], low:h.c[1], over:h.over, done:h.done, ip:h.ip, fqdn:h.fqdn};
+    r.os = h.os || r.os;
+  }
+  const risk = r => (r.stig ? r.stig.c1*10 + r.stig.c2 : 0) + (r.acas ? r.acas.crit*10 + r.acas.high*4 + r.acas.over*5 : 0);
+  return [...rows.values()].sort((a,b)=>risk(b)-risk(a) || a.name.localeCompare(b.name, undefined, {numeric:true}));
+}
+
+let lastSummary = null;
+function renderSummary(){
+  const stigOpen = !!loaded.stig, acasOpen = !!loaded.acas;
+  const stig = stigSnapshot();
+  const acas = snapshot('acas');
+  const meta = acas || storedMeta();
+  const rows = buildRows(stig, acas);
+  const hasStig = stig.checklists.length > 0, hasAcas = !!(acas && acas.hosts.length);
+  lastSummary = {rows, meta, hasStig, hasAcas, stig, acas};
+  const tools = `<p class="noprint"><button data-go="stig">Go to STIG Checklists</button> <button data-go="acas">Go to ACAS Scans</button></p>`;
+
+  if(!hasStig && !hasAcas){
+    sumEl.innerHTML = `<div class="empty"><h2>Nothing to summarize yet</h2>
+      <p>The summary puts each host's open STIG findings next to its open ACAS findings. It uses whatever is open in the other two tabs right now.</p>
+      <p>${stigOpen ? 'No checklists are open on the STIG tab.' : 'Open checklists on the <b>STIG Checklists</b> tab.'}<br>
+         ${acasOpen ? 'No scans with findings are checked on the ACAS tab.' : 'Load scans on the <b>ACAS Scans</b> tab.'}</p>
+      <p>You can use just one of them, but the summary is most useful with both.</p>${tools}</div>`;
+    return;
+  }
+
+  const T = rows.reduce((t,r)=>{
+    if(r.stig){ t.c1+=r.stig.c1; t.c2+=r.stig.c2; t.c3+=r.stig.c3; t.nr+=r.stig.nr; t.total+=r.stig.total; t.cks+=r.stig.cks; }
+    if(r.acas){ t.crit+=r.acas.crit; t.high+=r.acas.high; t.med+=r.acas.med; t.low+=r.acas.low; t.over+=r.acas.over; t.done+=r.acas.done; }
+    return t;
+  }, {c1:0,c2:0,c3:0,nr:0,total:0,cks:0,crit:0,high:0,med:0,low:0,over:0,done:0});
+
+  const notes = [];
+  if(hasStig && hasAcas){
+    const noCk = rows.filter(r=>r.acas && !r.stig).map(r=>r.name), noScan = rows.filter(r=>r.stig && !r.acas).map(r=>r.name);
+    const list = a => esc(a.slice(0,10).join(', ')) + (a.length>10 ? ` and ${a.length-10} more` : '');
+    if(noCk.length) notes.push(`<b>${noCk.length} host${noCk.length===1?' is':'s are'} in the scans but ${noCk.length===1?'has':'have'} no open checklist:</b> ${list(noCk)}.`);
+    if(noScan.length) notes.push(`<b>${noScan.length} host${noScan.length===1?' has':'s have'} checklists but ${noScan.length===1?'is':'are'} not in the checked scans:</b> ${list(noScan)}. Check the host names match, or that the host was scanned.`);
+  } else if(!hasStig){
+    notes.push('No checklists are open, so the STIG columns are empty. Open them on the STIG Checklists tab.');
+  } else {
+    notes.push('No scans are loaded (or none are checked), so the ACAS columns are empty. Load them on the ACAS Scans tab.');
+  }
+  if(rows.some(r=>r.stig && r.stig.dirty)) notes.push('Some checklist changes are not saved to their files yet. The summary includes them; click <b>Save checklists</b> on the STIG tab to keep them.');
+  if(acas && acas.allScans > acas.scans.length) notes.push(`Only ${acas.scans.length} of ${acas.allScans} loaded scans are checked on the ACAS tab, so only those are counted.`);
+
+  const num = (v, label, hot) => `<div class="num${hot && v ? ' hot':''}"><b>${v}</b><span>${label}</span></div>`;
+  const cell = (v, hot) => `<td class="r${hot && v ? ' hot':''}">${v}</td>`;
+  const none = (n, txt) => `<td class="none" colspan="${n}">${txt}</td>`;
+  const pctRev = s => s.total ? Math.round((s.total - s.nr) / s.total * 100) + '%' : '';
+  // The marking sits in an outer table's header and footer, which the browser
+  // repeats at the top and bottom of every printed page.
+  const mark = meta.mark ? `<div class="mark">${esc(meta.mark)}</div>` : '';
+
+  sumEl.innerHTML = `<table class="pg"><thead><tr><td>${mark}</td></tr></thead><tfoot><tr><td>${mark}</td></tr></tfoot><tbody><tr><td>
+  <div class="head"><div><h2>System Summary${meta.sys ? ' · '+esc(meta.sys) : ''}</h2>
+    <p class="src">${new Date().toLocaleString()}${meta.by ? ' · Prepared by '+esc(meta.by) : ''}</p>
+    <p class="src">STIG: ${hasStig ? `${T.cks} checklist${T.cks===1?'':'s'}` : 'none open'} · ACAS: ${hasAcas ? esc(acas.scans.join(', ')) : 'no scans'}</p></div>
+    <span class="sp"></span>
+    <span class="noprint"><button id="sRefresh">Refresh</button> <button id="sCsv">Download CSV</button> <button id="sPrint">Print / Save as PDF</button></span></div>
+  <div class="cards">
+    <div class="card"><h3>STIG: open findings</h3><div class="nums">${num(T.c1,'CAT I',1)}${num(T.c2,'CAT II')}${num(T.c3,'CAT III')}${num(T.nr,'Not reviewed')}${num(T.total ? Math.round((T.total-T.nr)/T.total*100)+'%' : '–','Reviewed')}</div></div>
+    <div class="card"><h3>ACAS: open findings</h3><div class="nums">${num(T.crit,'Critical',1)}${num(T.high,'High',1)}${num(T.med,'Medium')}${num(T.low,'Low')}${num(T.over,'Overdue',1)}</div></div>
+    <div class="card"><h3>Hosts</h3><div class="nums">${num(rows.length,'Total')}${num(rows.filter(r=>r.stig&&r.acas).length,'In both')}${num(rows.filter(r=>(r.stig&&r.stig.c1)||(r.acas&&(r.acas.crit||r.acas.over))).length,'Need attention',1)}</div></div>
+  </div>
+  ${notes.length ? `<ul class="notes">${notes.map(n=>`<li>${n}</li>`).join('')}</ul>` : ''}
+  <table class="sum"><thead>
+    <tr><th rowspan="2">Host</th><th rowspan="2">OS</th><th class="grp" colspan="6">STIG checklists (open)</th><th class="grp" colspan="5">ACAS scans (open)</th></tr>
+    <tr><th class="r">Lists</th><th class="r">CAT I</th><th class="r">CAT II</th><th class="r">CAT III</th><th class="r">Not reviewed</th><th class="r">Reviewed</th>
+        <th class="r">Critical</th><th class="r">High</th><th class="r">Medium</th><th class="r">Low</th><th class="r">Overdue</th></tr></thead>
+  <tbody>${rows.map(r=>`<tr>
+    <td class="host"><b>${esc(r.name)}</b>${r.acas && (r.acas.fqdn || r.acas.ip) ? `<small>${esc([r.acas.fqdn, r.acas.ip].filter(Boolean).join(' · '))}</small>` : ''}${r.stig && r.stig.stigs.size ? `<small>${esc([...r.stig.stigs].join('; '))}</small>` : ''}</td>
+    <td>${esc(r.os)}</td>
+    ${r.stig ? cell(r.stig.cks) + cell(r.stig.c1,1) + cell(r.stig.c2) + cell(r.stig.c3) + cell(r.stig.nr) + `<td class="r">${pctRev(r.stig)}</td>` : none(6, 'No checklist open')}
+    ${r.acas ? cell(r.acas.crit,1) + cell(r.acas.high,1) + cell(r.acas.med) + cell(r.acas.low) + cell(r.acas.over,1) : none(5, 'Not in checked scans')}
+  </tr>`).join('')}</tbody>
+  <tfoot><tr><td colspan="2">Total (${rows.length} host${rows.length===1?'':'s'})</td>
+    <td class="r">${T.cks}</td><td class="r">${T.c1}</td><td class="r">${T.c2}</td><td class="r">${T.c3}</td><td class="r">${T.nr}</td><td class="r">${T.total ? Math.round((T.total-T.nr)/T.total*100)+'%' : ''}</td>
+    <td class="r">${T.crit}</td><td class="r">${T.high}</td><td class="r">${T.med}</td><td class="r">${T.low}</td><td class="r">${T.over}</td></tr></tfoot></table>
+  <p class="src">STIG counts are Open rules by CAT, from the checklists open on the STIG tab. ACAS counts are open Low to Critical findings (plugin per host per port) from the scans checked on the ACAS tab; findings marked Done there are left out (${T.done} done). Overdue uses the due-date settings on the ACAS tab. Hosts are matched by short name, NetBIOS name or IP.</p>
+  ${tools}</td></tr></tbody></table>`;
+}
+
+sumEl.addEventListener('click', e=>{
+  const go = e.target.closest('[data-go]'); if(go){ show(go.dataset.go); return; }
+  if(e.target.id==='sRefresh'){ renderSummary(); toast('Summary updated'); }
+  if(e.target.id==='sPrint'){ renderSummary(); setTimeout(()=>{ try{ window.print(); }catch(err){ toast('Printing is blocked here.'); } }, 50); }
+  if(e.target.id==='sCsv' && lastSummary){
+    const cell = v => { v=String(v??''); return /[",\n\r]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
+    const head = ['Host','FQDN','IP','OS','STIGs','Checklists','STIG CAT I open','STIG CAT II open','STIG CAT III open','STIG not reviewed','STIG rules total',
+                  'ACAS Critical open','ACAS High open','ACAS Medium open','ACAS Low open','ACAS overdue','ACAS done'];
+    const out = [head].concat(lastSummary.rows.map(r=>[r.name, r.acas?r.acas.fqdn:'', r.acas?r.acas.ip:'', r.os,
+      r.stig?[...r.stig.stigs].join('; '):'', ...(r.stig?[r.stig.cks,r.stig.c1,r.stig.c2,r.stig.c3,r.stig.nr,r.stig.total]:['','','','','','']),
+      ...(r.acas?[r.acas.crit,r.acas.high,r.acas.med,r.acas.low,r.acas.over,r.acas.done]:['','','','','',''])]));
+    const sys = (lastSummary.meta.sys||'').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-');
+    download(`system-summary${sys?'-'+sys:''}-${today()}.csv`, '﻿' + out.map(r=>r.map(cell).join(',')).join('\r\n'), 'text/csv');
+  }
+});
 
 show(saved);
 }

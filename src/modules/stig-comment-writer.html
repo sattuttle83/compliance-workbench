@@ -1357,6 +1357,21 @@ $('tplSave').addEventListener('click', ()=>{
 
 $('appVer').textContent = 'v'+APP_VERSION;
 if(!S.profile.name) setTimeout(()=>toast('Tip: set My info first so names fill in'), 600);
+
+/* Compliance Workbench: a read-only snapshot of the open checklists for the
+   System Summary tab. It only counts; it never changes anything. */
+window.cwbSummary = () => ({
+  checklists: S.cks.filter(c=>c.type!=='manual').map(ck=>{
+    const n = {open:{high:0,medium:0,low:0}, nr:0, naf:0, na:0, total:ck.vulns.length};
+    for(const v of ck.vulns){
+      if(v.status==='Open'){ const s = n.open[v.severity] != null ? v.severity : 'medium'; n.open[s]++; }
+      else if(v.status==='Not_Reviewed') n.nr++;
+      else if(v.status==='NotAFinding') n.naf++;
+      else if(v.status==='Not_Applicable') n.na++;
+    }
+    return {host:ck.host||'', file:ck.fileName||'', stigs:ck.stigs||[], dirty:!!ck.dirty, n};
+  })
+});
 </script>
 </body>
 </html>

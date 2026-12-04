@@ -1066,6 +1066,20 @@ $('#view').addEventListener('click',e=>{
     render();}
 });
 refresh();
+
+/* Compliance Workbench: a read-only snapshot of the checked scans for the
+   System Summary tab. Counts Low and above; Done marks count as fixed. */
+window.cwbSummary=()=>{
+  buildHostInfo();applySLA();
+  const hosts=new Map();
+  for(const f of viewItems()){
+    if(f.sev<1)continue;
+    let h=hosts.get(f.hostKey);
+    if(!h){const i=S.hostInfo.get(f.hostKey)||{key:f.hostKey};h={key:f.hostKey,name:hostShort(i),ip:i.ip||'',fqdn:i.fqdn||'',netbios:i.netbios||'',os:i.os||'',c:[0,0,0,0,0],over:0,done:0};hosts.set(f.hostKey,h)}
+    if(isDoneF(f))h.done++;else{h.c[f.sev]++;if(isOver(f))h.over++}
+  }
+  return {sys:META.sys,mark:META.mark,scans:selFiles().map(f=>f.name),allScans:curFiles().length,hosts:[...hosts.values()]};
+};
 }
 </script>
 </body>
