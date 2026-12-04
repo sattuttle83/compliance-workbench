@@ -3,9 +3,9 @@
 One offline HTML file that combines the **STIG Comment Writer** and the **ACAS Report Reader**. It runs fully offline, so it can be carried into an air-gapped environment.
 
 ## Use it
-1. Download `compliance-workbench-v2.2.1.html` (the version is in the file name), copy it to the machine, and open it in Edge or Chrome.
+1. Download `compliance-workbench-v2.3.0.html` (the version is in the file name), copy it to the machine, and open it in Edge or Chrome.
 2. Use the tabs at the top to switch tools:
-   - **STIG Checklists**: the STIG Comment Writer (v1.3.5). Open checklists, evaluate rules and write comments from your templates.
+   - **STIG Checklists**: the STIG Comment Writer (v1.3.9). Open checklists, evaluate rules, write comments from your templates, and see or reuse each checklist's current comment.
    - **ACAS Scans**: the ACAS Report Reader (v1.3.0). Load scan .zip, .nessus or .csv files, work the Fix Plan, set statuses (POA&M, risk accepted, false positive), check Scan health, and print reports or an eMASS POA&M CSV from the Reports and Export tabs.
    - **System Summary**: each host's open STIG findings next to its open ACAS findings, from whatever is open in the other two tabs. Download it as CSV or print it to PDF. It also lists hosts that are scanned but have no checklist, and the reverse.
 3. Use **Backup** in the top bar now and then. It saves all your settings from both tools (My info, templates, drafts, Done marks, statuses and notes, report details, due dates) to one file. **Restore** loads it back, for example after a browser reset or on another machine.
@@ -21,7 +21,7 @@ Each tool runs in its own frame inside the workbench page, so their styles, elem
 src/shell.html                       the tab bar, frame host, System Summary, backup/restore
 src/modules/stig-comment-writer.html STIG Comment Writer source
 src/modules/acas-report-reader.html  ACAS Report Reader source
-VERSION                              current version, e.g. 2.2.0
+VERSION                              current version, e.g. 2.3.0
 build.py                             builds the single file
 compliance-workbench-v<VERSION>.html the built file (committed, this is what you download)
 ```
@@ -44,7 +44,7 @@ To release a new version:
 4. Commit, then tag: `git tag -a v2.0.1 -m "v2.0.1"` and `git push --follow-tags`.
 
 ## Where it came from
-- STIG Comment Writer: [sattuttle83/stig-comment-writer](https://github.com/sattuttle83/stig-comment-writer), v1.3.5
-- ACAS Report Reader: [sattuttle83/acas-report-reader](https://github.com/sattuttle83/acas-report-reader), v1.3.0
+- STIG Comment Writer: [sattuttle83/stig-comment-writer](https://github.com/sattuttle83/stig-comment-writer), v1.3.9
+- ACAS Report Reader: [sattuttle83/acas-report-reader](https://github.com/sattuttle83/acas-report-reader), v1.3.0, plus color in the Scan summary by file report (workbench 2.2.1)
 
 Their history stays in those repos.

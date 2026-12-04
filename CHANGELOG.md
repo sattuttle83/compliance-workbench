@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 2.3.0 - 2026-12-04
+
+- **STIG Comment Writer updated to v1.3.9** (was v1.3.5), with everything in its 1.3.8 and 1.3.9 releases:
+  - a **Current comments** panel beside the comment box, for viewing, copying, editing or loading any checklist's existing comment into the template
+  - **Export profile / Import profile** in My info
+  - a collapsible "Checklists with this rule" table that scrolls when there are many checklists
+  - stable section numbers
+  - auto-save asks for edit permission again instead of failing, and a **Fix** button explains any save failure (lost permission, file locked in STIG Viewer, read-only, moved, drive full, network or USB drive) with Retry, Allow editing again or Download copies
+- Backup and Restore already cover the new saved setting (`scw.targetsCollapsed`).
+- ACAS Report Reader is unchanged (v1.3.0 with the colored Scan summary by file report from 2.2.1).
+
 ## 2.2.1 - 2026-12-04
 
 - **Scan summary by file report has color**, like the other ACAS reports:

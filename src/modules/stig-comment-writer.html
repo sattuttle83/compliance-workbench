@@ -98,6 +98,8 @@ dialog.wide{width:min(1100px,96vw)}
 .srv:first-child .srow.sv{border-top:0}
 .srow.fl{padding-left:30px}
 .tgtname{color:var(--accent);font-size:12px}
+.saveerr{border:1px solid var(--line);border-left:3px solid var(--open);border-radius:6px;padding:8px 10px;display:grid;gap:3px;font-size:13px}
+button.mini{padding:1px 8px;font-size:12px}
 .refbox{white-space:pre-wrap;font-size:13px;line-height:1.45;max-height:220px;overflow:auto}
 .refbox.disc{max-height:150px}
 a.pickSys{color:var(--ink);text-decoration:none;border-bottom:1px dashed var(--muted)}
@@ -111,6 +113,12 @@ dialog label{font-size:12px;font-weight:600;color:var(--muted)}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.show{opacity:1}
 kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-radius:3px;padding:0 4px}
+ .rightstack{align-self:start;min-width:0}
+.currentText{min-height:180px;max-height:45vh;resize:vertical;background:var(--bg)}
+#targetsDisclosure{margin:0}
+#toggleTargets{font-weight:400}
+#targetsBody{max-height:380px;overflow:auto}
+@media(max-width:1100px){.rightstack{position:static}}
 </style>
 </head>
 <body>
@@ -174,7 +182,9 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-r
       <select id="pFmt"><option>YYYY-MM-DD</option><option>DD MMM YYYY</option><option>MM/DD/YYYY</option></select></div>
     <div class="full"><label>Default evidence location</label><input id="pEvLoc" placeholder="Checklist Finding Details; output archived on \\share\stig-evidence"></div>
   </div>
-  <div class="dlgbtns"><button id="pCancel">Cancel</button><button class="primary" id="pSave">Save</button></div>
+  <p class="muted" id="profileStorage"></p>
+  <p class="muted">Save remembers your information in this browser when storage is available. Export profile makes a portable backup for another browser, file location, or restricted workstation. Keep it in an approved local folder.</p>
+  <div class="dlgbtns"><button id="pImport">Import profile</button><input type="file" id="pFile" accept=".json" hidden><button id="pExport">Export profile</button><button id="pCancel">Cancel</button><button class="primary" id="pSave">Save</button></div>
 </dialog>
 
 <dialog id="dlgTemplates">
@@ -225,6 +235,18 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-r
   </div>
 </dialog>
 
+<dialog id="dlgSave">
+  <h2>Auto-save problem</h2>
+  <p class="muted" style="margin-top:0">These checklists didn't save. Your changes are still here in the app; nothing is lost while this page stays open.</p>
+  <div id="saveList" style="display:grid;gap:10px;max-height:50vh;overflow:auto"></div>
+  <div class="dlgbtns">
+    <button id="svDownload" style="margin-right:auto">Download copies instead</button>
+    <button id="svClose">Close</button>
+    <button id="svPerm">Allow editing again</button>
+    <button class="primary" id="svRetry">Retry</button>
+  </div>
+</dialog>
+
 <dialog id="dlgBase">
   <h2>Copy from a baseline checklist</h2>
   <p class="muted" style="margin-top:0">Copies status and comments from the baseline to the other checklists, matched by Vuln ID. Rules the baseline hasn't reviewed are skipped.</p>
@@ -253,7 +275,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-r
 
 <script>
 "use strict";
-const APP_VERSION = '1.3.5';   // keep in step with CHANGELOG.md and the file name
+const APP_VERSION = '1.3.9';   // keep in step with CHANGELOG.md and the file name
 /* ---------------- Default templates (user's file + one added) ---------------- */
 const DEFAULT_TEMPLATES = `Open finding (remediation deferred)
 
@@ -318,7 +340,7 @@ Last Updated: [date] by [name]`;
 /* ---------------- Storage (guarded) ---------------- */
 const store = {
   get(k, d){ try{ const v = localStorage.getItem(k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
-  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  set(k, v){ try{ const raw=JSON.stringify(v); localStorage.setItem(k, raw); return localStorage.getItem(k)===raw; }catch(e){ return false; } }
 };
 
 /* ---------------- State ---------------- */
@@ -332,6 +354,7 @@ const S = {
   templates: [],
   lastSave: '',
   draftTimer: null,
+  targetsCollapsed: store.get('scw.targetsCollapsed', false),
   ckSeq: 0
 };
 S.templates = parseTemplates(S.tplText);
@@ -489,10 +512,62 @@ function saveToFile(ck){
       const w = await ck.handle.createWritable();
       await w.write(text); await w.close();
       ck.dirty=false; ck.saveErr=false; return true;
-    }catch(err){ ck.saveErr=true; console.error(err); return false; }
+    }catch(err){ ck.saveErr = explainSaveErr(err); console.error(err); return false; }
   });
   return ck.saveChain;
 }
+// Turn a browser file error into plain English and what to do about it
+function explainSaveErr(err){
+  const name = (err && err.name) || 'Error', msg = (err && err.message) || String(err);
+  if(name==='NotAllowedError' || name==='SecurityError')
+    return {name, msg, kind:'perm', why:'The browser took back edit permission (this happens after a reload, a long idle time, or if you answered "Don\'t allow").', fix:'Click "Allow editing again" below.'};
+  if(name==='NoModificationAllowedError' || /lock|in use|being used/i.test(msg))
+    return {name, msg, kind:'locked', why:'The file is locked or read-only. Usually it\'s open in STIG Viewer or another program, or the file is marked Read-only.', fix:'Close it in STIG Viewer (or clear Read-only in the file\'s Properties), then click Retry.'};
+  if(name==='NotFoundError')
+    return {name, msg, kind:'gone', why:'The file was moved, renamed or deleted after you opened it.', fix:'Click "Download copies instead", or reopen the folder.'};
+  if(name==='QuotaExceededError')
+    return {name, msg, kind:'space', why:'The drive is full.', fix:'Free up space, then click Retry.'};
+  if(name==='InvalidStateError' || name==='TypeError' || name==='AbortError')
+    return {name, msg, kind:'share', why:'The browser could not finish writing. This usually means the checklist is on a network share, a mapped drive, or a USB/removable drive (often blocked for writing by STIG Group Policy). The browser also needs to write a temporary .crswap file next to the checklist, which many shares refuse.', fix:'Copy the checklists to a local folder on C:, work there, then copy them back. Or click "Download copies instead".'};
+  return {name, msg, kind:'other', why:'The browser refused the save. If the checklist is on a network share, mapped drive or USB/removable drive (anything other than a local disk like C:), that is the most likely cause.', fix:'Copy the checklists to a local folder on C:, work there, then copy them back. Or click "Download copies instead".'};
+}
+// Ask again for edit permission. Must run inside a click so the browser can show its prompt.
+async function regainPermission(cks){
+  let ok=0;
+  for(const ck of cks){
+    if(!ck.handle) continue;
+    try{
+      let st = await ck.handle.queryPermission({mode:'readwrite'});
+      if(st!=='granted') st = await ck.handle.requestPermission({mode:'readwrite'});
+      if(st==='granted') ok++;
+    }catch(e){ console.error(e); }
+  }
+  return ok;
+}
+function downloadCopy(ck){
+  const blob = new Blob([serializeChecklist(ck)], {type: ck.type==='ckl' ? 'application/xml' : 'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=ck.fileName; document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();}, 500);
+  ck.dirty=false; ck.saveErr=false;
+}
+function showSaveProblems(){
+  const failed = S.cks.filter(c=>c.saveErr);
+  if(!failed.length){ $('dlgSave').close(); setSaveState(); renderList(); return; }
+  $('saveList').innerHTML = failed.map(c=>`<div class="saveerr">
+      <b>${esc(ckName(c))}</b> <span class="muted">${esc(c.path||c.fileName)}</span>
+      <div>${esc(c.saveErr.why)}</div><div><b>Fix:</b> ${esc(c.saveErr.fix)}</div>
+      <div class="muted" style="font-family:var(--mono);font-size:11.5px">Browser said: ${esc(c.saveErr.name)}: ${esc(c.saveErr.msg)}</div></div>`).join('');
+  $('svPerm').hidden = !failed.some(c=>c.saveErr.kind==='perm');
+  if(!$('dlgSave').open) $('dlgSave').showModal();
+}
+async function retryFailed(){
+  const failed = S.cks.filter(c=>c.saveErr);
+  await Promise.all(failed.map(c=>{ c.dirty=true; return saveToFile(c); }));
+  const still = S.cks.filter(c=>c.saveErr).length;
+  if(!still){ S.lastSave = new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}); toast(`Saved ${failed.length} checklist(s)`); }
+  showSaveProblems();
+}
+
 async function autoSave(cks){
   const withHandle = cks.filter(c=>c.handle && c.dirty);
   if(!withHandle.length){ setSaveState(); return; }
@@ -507,13 +582,15 @@ function setSaveState(msg){
   if(!real.length){ el.innerHTML=''; return; }
   if(msg){ el.innerHTML='· '+msg; return; }
   const failed = real.filter(c=>c.saveErr), unsaved = real.filter(c=>c.dirty), noHandle = real.filter(c=>!c.handle);
-  if(failed.length){ el.innerHTML = `· <span class="warn">Auto-save failed on ${failed.map(c=>esc(c.host||c.fileName)).join(', ')}. Click Save checklists.</span>`; return; }
+  if(failed.length){ el.innerHTML = `· <span class="warn">Auto-save failed on ${failed.length===1?esc(ckName(failed[0])):failed.length+' checklists'}: ${esc(failed[0].saveErr.why.split('.')[0])}.</span> <button id="btnSaveFix" class="mini">Fix</button>`;
+    $('btnSaveFix').onclick = showSaveProblems; return; }
   if(unsaved.length){ el.innerHTML = `· <span class="warn">${unsaved.length} checklist(s) not saved. Click Save checklists.</span>`; return; }
   if(noHandle.length===real.length){ el.innerHTML = '· Auto-save off (this browser can\'t write to the files)'; return; }
   el.innerHTML = '· ' + (S.lastSave ? 'Auto-saved '+S.lastSave : 'Auto-save on') + (noHandle.length ? ` <span class="warn">(not ${noHandle.length} opened without edit permission)</span>` : '');
 }
 async function exportChecklists(){
   const real=S.cks.filter(c=>c.type!=='manual'); let saved=0, dl=0;
+  await regainPermission(real.filter(c=>c.handle));
   for(const ck of real){
     if(ck.handle){ ck.dirty=true; if(await saveToFile(ck)) saved++; continue; }
     if(!ck.dirty) continue;
@@ -525,6 +602,7 @@ async function exportChecklists(){
   S.lastSave = new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
   setSaveState(); renderList();
   toast([saved?`Saved ${saved} file(s)`:'', dl?`${dl} downloaded`:''].filter(Boolean).join(' · ') || 'Nothing to save');
+  if(real.some(c=>c.saveErr)) showSaveProblems();
 }
 
 /* ---------------- Evaluation engine ---------------- */
@@ -767,6 +845,7 @@ function restoreDraft(g){
   if(ck) w.evHost = ck.id;
   if(d.evidence && !d.evByPath) w.evBy[w.evHost] = d.evidence;                 // older drafts
   loadSystem(g, w);
+  applyAuto(g,w,false);
   return w;
 }
 
@@ -889,6 +968,14 @@ function commentFor(g, w, tpl, ck){
   return renderComment(tpl, vals);
 }
 
+function extractCommentFields(tpl, text){
+  const result={}; const lines=text.replace(/\r/g,'').split('\n');
+  tpl.body.split('\n').forEach((line,li)=>{
+    const tokens=[...line.matchAll(/\[([^\]]+)\]/g)]; if(!tokens.length)return;
+    let pattern='^',pos=0; for(const m of tokens){pattern+=reEsc(line.slice(pos,m.index))+'(.+?)';pos=m.index+m[0].length;}pattern+=reEsc(line.slice(pos))+'$';
+    const rx=new RegExp(pattern,'i'); for(const l of lines){const match=l.match(rx);if(match){tokens.forEach((_,i)=>{if(!/^\[.*\]$/.test(match[i+1]))result[li+':'+i]=match[i+1];});break;}}
+  }); return result;
+}
 function renderDetail(){
   const g=curGroup(); const D=$('detail');
   if(!g){ D.innerHTML='<div class="empty"><h2>No rule selected</h2></div>'; return; }
@@ -907,9 +994,9 @@ function renderDetail(){
   </div>
 
   <div class="card">
-    <h3>Checklists with this rule <span class="sp"></span>
+    <h3><details id="targetsDisclosure" ${S.targetsCollapsed?'':'open'}><summary id="toggleTargets" aria-controls="targetsBody">Checklists with this rule</summary></details> <span class="muted">(${nT} selected / ${g.items.length})</span><span class="sp"></span>
       ${multi?`<button id="tAll">All</button><button id="tNone">None</button>`:''}</h3>
-    <table class="targets"><tr><th style="width:34px">Apply</th><th>Host</th><th>Status</th><th>Evaluated</th><th>Current comment</th><th></th></tr>
+    <div id="targetsBody" ${S.targetsCollapsed?'hidden':''}><table class="targets"><tr><th style="width:34px">Apply</th><th>Host</th><th>Status</th><th>Evaluated</th><th>Current comment</th><th></th></tr>
     ${g.items.map(v=>{ const on=w.targets.includes(v.ck.id); return `<tr>
       <td><input type="checkbox" class="tgt" data-ck="${esc(v.ck.id)}" ${on?'checked':''} style="width:auto"></td>
       <td><a href="#" class="pickSys ${v.ck.id===w.evHost?'cur':''}" data-ck="${esc(v.ck.id)}" title="Show this system's output and result"><b>${esc(ckName(v.ck))}</b></a>${v.ck.id===w.evHost&&multi?' <span class="muted">◀ showing</span>':''}<div class="muted">${esc((v.ck.stigs||[]).join(', ') || v.ck.fileName)}</div></td>
@@ -919,7 +1006,7 @@ function renderDetail(){
       <td>${v.comments?`<button class="useCmt" data-ck="${esc(v.ck.id)}" title="Put this comment in the comment box so you can change it">Edit this one</button>`:''}</td>
     </tr>`;}).join('')}</table>
     ${multi?`<p class="muted" style="margin:8px 0 0">Ticked checklists all get the comment when you click Apply. Each one gets its own host name where the comment says Where.</p>`:''}
-  </div>
+  </div></div>
 
   <div class="card">
     <h3>1. Evidence <span class="sp"></span><span class="muted">Paste PowerShell, reg query, gpresult, auditpol or script output</span></h3>
@@ -937,7 +1024,7 @@ function renderDetail(){
   </div>
 
   ${r?`<div class="card">
-    <h3>2. Result</h3>
+    <h3>1a. Result</h3>
     <div class="verdict">${r.suggest?`Suggested status: <span class="pill s-${r.suggest} big">${STATUS_LABEL[r.suggest]}</span> <span class="muted">${r.confidence} confidence</span>`:'<span class="big">Manual review needed</span>'}</div>
     <ul class="reasons">${r.reasons.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
     ${r.rows.length?`<table><tr><th>Setting</th><th>Required</th><th>Found</th><th>Result</th></tr>
@@ -949,7 +1036,7 @@ function renderDetail(){
 
   <div class="grid2">
     <div class="card">
-      <h3>${r?'3':'2'}. Fill in the template</h3>
+      <h3>2. Fill in the template</h3>
       <div class="fld"><label>Template</label>
         <select id="tplSel">${S.templates.map((t,i)=>`<option value="${i}" ${i===w.tpl?'selected':''}>${esc(t.name)} → ${STATUS_LABEL[t.status]}</option>`).join('')}</select></div>
       <p class="muted" style="margin:8px 0">Fields with a blue edge were filled in for you. Change anything. Blank fields stay as [brackets] in the comment so you can spot them.</p>
@@ -963,8 +1050,8 @@ function renderDetail(){
                 :`<input data-key="${f.key}" placeholder="${esc(f.token)}" value="${esc(val)}">`}</div>`;}).join('')}
       </div>
     </div>
-    <div class="card" style="position:sticky;top:0;align-self:start">
-      <h3>${r?'4':'3'}. Comment <span class="sp"></span><span id="blankNote"></span></h3>
+    <div class="rightstack"><div class="card">
+      <h3>3. Comment <span class="sp"></span><span id="blankNote"></span></h3>
       ${multi?`<p class="muted" style="margin:0 0 6px">Shown for <b>${esc(primaryHost(g,w)||'the first checklist')}</b>.</p>`:''}
       <textarea id="out" class="out"></textarea>
       <div class="row">
@@ -975,8 +1062,26 @@ function renderDetail(){
       </div>
       <p class="muted" style="margin-bottom:0">Sets status to <b>${STATUS_LABEL[tpl.status]}</b> and writes this comment on every ticked checklist.</p>
     </div>
+    <div class="card">
+      <h3>4. Current comments <span class="sp"></span><span class="muted">${g.items.filter(v=>v.comments.trim()).length}/${g.items.length} with comments</span></h3>
+      <select id="currentSource">${g.items.map((v,i)=>`<option value="${i}" ${(w.currentIndex??g.items.findIndex(x=>x.ck.id===w.evHost))===i?'selected':''}>${esc(ckName(v.ck))} · ${esc(v.stig||v.ck.fileName)}</option>`).join('')}</select>
+      <p id="currentStatus" class="muted"></p>
+      <textarea id="currentText" class="out currentText" readonly placeholder="No current comment recorded"></textarea>
+      <div class="row"><button id="currentEdit">Edit current comment</button><button id="currentTemplate">Load into template</button><button id="currentCopy">Copy</button></div>
+      <p class="muted">Shows the comment currently loaded in the checklist (including applied changes). Load into template transfers matching fields and refreshes your identity from My info. Review unmatched text before applying. Nothing is changed until Apply.</p>
+      <p id="currentNotice" class="warn"></p>
+    </div></div>
   </div>`;
   updateOut();
+  function currentItem(){return g.items[Number($('currentSource').value)]||g.items[0];}
+  function showCurrent(){const v=currentItem(); $('currentText').value=v.comments; $('currentStatus').textContent=STATUS_LABEL[v.status]+' · '+(v.edited?'Modified in this session':'Loaded from checklist'); ['currentEdit','currentTemplate','currentCopy'].forEach(id=>$(id).disabled=!v.comments.trim());}
+  showCurrent();
+  $('currentSource').onchange=()=>{w.currentIndex=Number($('currentSource').value);showCurrent();$('currentNotice').textContent='';};
+  $('currentCopy').onclick=()=>copyText(currentItem().comments);
+  function selectCurrent(v){w.evHost=v.ck.id;w.currentIndex=g.items.indexOf(v);loadSystem(g,w);}
+  $('currentEdit').onclick=()=>{const v=currentItem();selectCurrent(v);w.tpl=tplForStatus(v.status);w.vals={};applyAuto(g,w,true);w.outManual=true;w.outText=v.comments;rerender();};
+  $('currentTemplate').onclick=()=>{const v=currentItem();selectCurrent(v);const selected=S.templates[w.tpl]; const extracted=extractCommentFields(selected,v.comments); w.vals={};applyAuto(g,w,true);for(const f of templateFields(selected)){if(extracted[f.key] && !/^(who|last updated)$/i.test(f.label))w.vals[f.key]={v:extracted[f.key],auto:false};}w.outManual=false;rerender();$('currentNotice').textContent='Transferred '+Object.keys(extracted).length+' matching field(s). Who and Last Updated refreshed from My info. Compare both boxes; unmatched or differently formatted text is not transferred.';};
+  $('targetsDisclosure').ontoggle=()=>{S.targetsCollapsed=!$('targetsDisclosure').open;store.set('scw.targetsCollapsed',S.targetsCollapsed);$('targetsBody').hidden=S.targetsCollapsed;};
 
   const rerender=()=>{ renderDetail(); scheduleDraft(); };
   if($('discBox')) $('discBox').addEventListener('toggle', e=>store.set('scw.discOpen', e.target.open));
@@ -992,7 +1097,7 @@ function renderDetail(){
     $('evHost').addEventListener('change', e=>{ switchSystem(e.target.value); });
   }
   function switchSystem(id){
-    w.evHost=id; loadSystem(g, w);
+    w.evHost=id; w.currentIndex=g.items.findIndex(v=>v.ck.id===id); loadSystem(g, w);
     if(w.evalRes && w.evalRes.suggest) w.tpl = tplForStatus(w.evalRes.suggest);
     applyAuto(g, w, false); w.outManual=false; rerender();
   }
@@ -1016,9 +1121,9 @@ function renderDetail(){
   D.querySelectorAll('[data-key]').forEach(inp=>inp.addEventListener('input', e=>{
     w.vals[e.target.dataset.key] = {v:e.target.value, auto:false};
     e.target.closest('.fld').classList.remove('auto');
-    if(!w.outManual) updateOut();
+    if(!w.outManual) updateOut(); scheduleDraft();
   }));
-  $('out').addEventListener('input', e=>{ w.outManual=true; w.outText=e.target.value; updateNote(e.target.value); });
+  $('out').addEventListener('input', e=>{ w.outManual=true; w.outText=e.target.value; updateNote(e.target.value); scheduleDraft(); });
   $('btnRegen').addEventListener('click', ()=>{ w.outManual=false; updateOut(); });
   $('btnCopy').addEventListener('click', ()=>copyText($('out').value));
   $('btnApply').addEventListener('click', async ()=>{
@@ -1029,7 +1134,7 @@ function renderDetail(){
     const disagree = targets.filter(v=>{ const er=w.evalBy[v.ck.id]; return er && er.suggest && er.suggest!==tpl.status; });
     if(disagree.length && !confirm(`${disagree.map(v=>`${ckName(v.ck)} evaluated as ${STATUS_LABEL[w.evalBy[v.ck.id].suggest]}`).join('\n')}\n\nYou're applying ${STATUS_LABEL[tpl.status]} to every ticked checklist. Click Cancel to untick those systems first, or OK to apply anyway.`)) return;
     const overwrite = targets.filter(v=>v.comments && v.comments.trim() && v.comments.trim()!==commentFor(g,w,tpl,v.ck).trim());
-    if(overwrite.length>1 && !confirm(`This replaces the existing comment on ${overwrite.length} checklists (${overwrite.map(v=>ckName(v.ck)).join(', ')}). Go ahead?`)) return;
+    if(overwrite.length>0 && !confirm(`This replaces the existing comment on ${overwrite.length} checklists (${overwrite.map(v=>ckName(v.ck)).join(', ')}). Go ahead?`)) return;
     const ev = w.evidence.trim() ? w.evidence : null;
     const own = id => (w.evBy[id]||'').trim() ? w.evBy[id] : null;   // only output you pasted for that system
     targets.forEach(v=>{
@@ -1038,7 +1143,10 @@ function renderDetail(){
     });
     toast(`${g.vulnId} set to ${STATUS_LABEL[tpl.status]} on ${targets.length} checklist(s)`);
     renderList(); renderDetail();
-    await autoSave([...new Set(targets.map(v=>v.ck))]);
+    const touched=[...new Set(targets.map(v=>v.ck))];
+    await regainPermission(touched.filter(c=>c.handle));
+    await autoSave(touched);
+    if(touched.some(c=>c.saveErr)) showSaveProblems();
   });
   $('btnNext').addEventListener('click', ()=>{
     const all=S.rules; const i=all.findIndex(x=>x.key===g.key);
@@ -1232,6 +1340,19 @@ $('dirIn').addEventListener('change', async e=>{
 });
 $('scanPrev').addEventListener('change', renderScan);
 
+/* ---------------- Save problems dialog ---------------- */
+$('svClose').addEventListener('click', ()=>{ $('dlgSave').close(); setSaveState(); });
+$('svRetry').addEventListener('click', retryFailed);
+$('svPerm').addEventListener('click', async ()=>{
+  const n = await regainPermission(S.cks.filter(c=>c.saveErr && c.saveErr.kind==='perm'));
+  if(!n){ toast('The browser did not give permission back. Try "Download copies instead".'); return; }
+  await retryFailed();
+});
+$('svDownload').addEventListener('click', ()=>{
+  const failed=S.cks.filter(c=>c.saveErr); failed.forEach(downloadCopy);
+  toast(`${failed.length} checklist(s) downloaded. Copy them over the originals.`); showSaveProblems();
+});
+
 /* ---------------- Copy from baseline ---------------- */
 function basePlan(){
   const src = S.cks.find(c=>c.id===$('bSrc').value); if(!src) return {jobs:[], src:null};
@@ -1313,7 +1434,9 @@ $('bGo').addEventListener('click', async ()=>{
   $('dlgBase').close();
   rebuildRules(); renderList(); renderDetail();
   toast(`Copied ${jobs.length} rule(s) to ${touched.size} checklist(s)`);
+  await regainPermission([...touched].filter(c=>c.handle));
   await autoSave([...touched]);
+  if([...touched].some(c=>c.saveErr)) showSaveProblems();
 });
 
 /* ---------------- Manual rule ---------------- */
@@ -1332,15 +1455,19 @@ $('mAdd').addEventListener('click', ()=>{
 
 /* ---------------- Profile ---------------- */
 const PF = {pName:'name',pRole:'role',pTeam:'team',pIsso:'isso',pAo:'ao',pEnv:'env',pProd:'prod',pFmt:'fmt',pEvLoc:'evloc'};
-$('btnProfile').addEventListener('click', ()=>{ for(const [id,k] of Object.entries(PF)) $(id).value=S.profile[k]||(k==='fmt'?'YYYY-MM-DD':''); $('dlgProfile').showModal(); });
+$('btnProfile').addEventListener('click', ()=>{ $('profileStorage').textContent='Browser storage: '+(store.set('scw.profile',S.profile)?'available':'unavailable — export a profile backup'); for(const [id,k] of Object.entries(PF)) $(id).value=S.profile[k]||(k==='fmt'?'YYYY-MM-DD':''); $('dlgProfile').showModal(); });
 $('pCancel').addEventListener('click', ()=>$('dlgProfile').close());
 $('pSave').addEventListener('click', ()=>{
   for(const [id,k] of Object.entries(PF)) S.profile[k]=$(id).value.trim();
-  store.set('scw.profile', S.profile); $('dlgProfile').close();
-  const g=curGroup(); if(g){ applyAuto(g, getWork(g), false); getWork(g).outManual=false; renderDetail(); }
-  toast('Saved');
+  const saved=store.set('scw.profile', S.profile); $('dlgProfile').close();
+  S.rules.forEach(g=>{if(S.work[g.key])applyAuto(g,S.work[g.key],false);}); if(curGroup())renderDetail(); scheduleDraft();
+  if(saved)toast('Profile saved in this browser'); else {downloadProfile(S.profile);alert('Browser storage is unavailable. A profile backup was downloaded. Import it next time.');}
 });
 
+function downloadProfile(profile){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(profile,null,2)],{type:'application/json'}));a.download='stig-comment-writer-profile.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);}
+$('pExport').onclick=()=>{const profile={};for(const [id,k] of Object.entries(PF))profile[k]=$(id).value.trim();downloadProfile(profile);};
+$('pImport').onclick=()=>$('pFile').click();
+$('pFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const p=JSON.parse(await file.text());if(!p||typeof p!=='object'||!Object.values(PF).some(k=>typeof p[k]==='string'))throw Error('Invalid profile');for(const [id,k] of Object.entries(PF))if(typeof p[k]==='string')$(id).value=p[k];$('profileStorage').textContent='Profile imported. Click Save to use it.';}catch(err){alert('Unable to import profile: '+err.message);}};
 /* ---------------- Templates dialog ---------------- */
 $('btnTemplates').addEventListener('click', ()=>{ $('tplText').value=S.tplText; $('dlgTemplates').showModal(); });
 $('tplCancel').addEventListener('click', ()=>$('dlgTemplates').close());
