@@ -92,8 +92,8 @@ table.pg>thead>tr>td,table.pg>tfoot>tr>td,table.pg>tbody>tr>td{padding:0;border:
   <div id="tabs" role="tablist"></div>
   <div class="right">
     <span class="note" title="This page blocks all network access, so nothing can be sent anywhere.">Offline · network blocked</span>
-    <button id="btnBackup" title="Save all saved settings from both tools to one file">Backup</button>
-    <button id="btnRestore" title="Load settings from a backup file">Restore</button>
+    <button id="btnBackup" title="Save your settings and tracking from both tools to one .json file">Save</button>
+    <button id="btnRestore" title="Load a workbench save file (or an older ACAS session or STIG profile file)">Restore</button>
     <input type="file" id="restoreIn" accept=".json,application/json">
   </div>
 </div>
@@ -109,9 +109,15 @@ const VERSION = '@@VERSION@@';
 // Each tool keeps its own saved data under its own keys (scw.* and acasrr.*),
 // so they never overwrite each other. The shell uses cwb.*.
 const KEY_PREFIXES = ['scw.', 'acasrr.', 'cwb.'];
+// Inside the workbench, the top-bar Save and Restore are the one place to save and
+// restore, so each tool's own save/restore controls are hidden here. The tool files
+// stay unchanged; the standalone tools still show them.
 const TOOLS = [
-  {key:'stig', label:'STIG Checklists'},
-  {key:'acas', label:'ACAS Scans'},
+  {key:'stig', label:'STIG Checklists',
+   hide:`#pImport,#pExport,#dlgProfile p.muted:has(+ .dlgbtns){display:none!important}
+         #dlgProfile .dlgbtns::before{content:"Save and Restore in the workbench's top bar back up My info.";margin-right:auto;align-self:center;font-size:12px;font-weight:400;color:var(--muted)}`},
+  {key:'acas', label:'ACAS Scans',
+   hide:`h3:has(+ p + .row [data-act=saveSess]),p:has(+ .row [data-act=saveSess]),.row:has([data-act=saveSess]),.row:has([data-act=saveSess]) + p{display:none!important}`},
   {key:'sum',  label:'System Summary', native:true}
 ];
 const tabs = document.getElementById('tabs');
@@ -139,7 +145,10 @@ function frameFor(t){
   // srcdoc keeps the frame on this page's origin, so the tools keep
   // localStorage, file pickers and folder access the same as when run alone.
   f.srcdoc = MODULE_SRC[t.key];
-  f.addEventListener('load', ()=>{ if(current===t.key) syncTitle(t); });
+  f.addEventListener('load', ()=>{
+    if(t.hide){ try{ const st=f.contentDocument.createElement('style'); st.textContent=t.hide; f.contentDocument.head.appendChild(st); }catch(e){} }
+    if(current===t.key) syncTitle(t);
+  });
   frames.appendChild(f);
   loaded[t.key] = f;
   return f;
@@ -173,7 +182,7 @@ for(const t of TOOLS){
   tabs.appendChild(b);
 }
 
-/* ---------------- Backup and restore ---------------- */
+/* ---------------- Save and restore (the one place for both tools) ---------------- */
 // One file with every saved setting from both tools: My info, templates, drafts,
 // Done marks, statuses and notes, report details and due-date settings. Not the checklists or scans
 // themselves: those stay in their own files.
@@ -189,35 +198,59 @@ function ourKeys(){
 }
 document.getElementById('btnBackup').addEventListener('click', ()=>{
   const keys = ourKeys();
-  if(!keys){ toast('This browser is blocking saved settings, so there is nothing to back up.'); return; }
+  if(!keys){ toast('This browser is blocking saved settings, so there is nothing to save.'); return; }
   const n = Object.keys(keys).length;
-  if(!n){ toast('No saved settings yet. Set My info, templates or Done marks first.'); return; }
+  if(!n){ toast('Nothing to save yet. Set My info, templates or Done marks first.'); return; }
   const body = {app:'compliance-workbench', kind:'settings-backup', version:VERSION, saved:new Date().toISOString(), keys};
-  download(`compliance-workbench-backup-${today()}.json`, JSON.stringify(body, null, 1), 'application/json');
-  toast(`Backed up ${n} saved setting${n===1?'':'s'}`);
+  download(`compliance-workbench-save-${today()}.json`, JSON.stringify(body, null, 1), 'application/json');
+  toast(`Saved ${n} setting${n===1?'':'s'} to one file`);
 });
 document.getElementById('btnRestore').addEventListener('click', ()=>{
   const inp = document.getElementById('restoreIn'); inp.value=''; inp.click();
 });
+// Restore takes a workbench save file, which replaces every saved setting. It also takes
+// the older files from the standalone tools, which replace only that tool's part:
+// an ACAS session file (.json from ACAS Settings) or a STIG profile (My info export).
+const PROFILE_FIELDS = ['name','role','team','isso','ao','env','prod','fmt','evloc'];
+function readSaveFile(o){
+  if(o && o.app==='compliance-workbench' && o.kind==='settings-backup' && o.keys && typeof o.keys==='object'){
+    const keys = Object.entries(o.keys).filter(([k,v])=>KEY_PREFIXES.some(p=>k.startsWith(p)) && typeof v==='string');
+    return {what:'workbench', label:'a workbench save file', keys, replace:KEY_PREFIXES, when:o.saved};
+  }
+  if(o && o.app==='acas-report-reader'){
+    const keys = [];
+    const put = (k,v)=>{ if(v!=null) keys.push(['acasrr.'+k, JSON.stringify(v)]); };
+    put('meta', o.meta); put('sla', o.sla);
+    put('done', Array.isArray(o.done)?o.done:null); put('hostdone', Array.isArray(o.hostDone)?o.hostDone:null);
+    put('stat', Array.isArray(o.status)?o.status:null); put('hstat', Array.isArray(o.hostStatus)?o.hostStatus:null);
+    return {what:'acas', label:'an ACAS session file', keys, replace:keys.map(([k])=>k), when:o.saved};
+  }
+  if(o && typeof o==='object' && !o.app && PROFILE_FIELDS.some(k=>typeof o[k]==='string')){
+    const p = {}; for(const k of PROFILE_FIELDS) p[k] = typeof o[k]==='string' ? o[k] : (k==='fmt'?'YYYY-MM-DD':'');
+    return {what:'stig', label:'a STIG profile (My info)', keys:[['scw.profile', JSON.stringify(p)]], replace:['scw.profile']};
+  }
+  return null;
+}
 document.getElementById('restoreIn').addEventListener('change', async e=>{
   const file = e.target.files[0]; if(!file) return;
   let o;
-  try{ o = JSON.parse((await file.text()).replace(/^﻿/,'')); }catch(err){ toast(`${file.name} is not a backup file (not valid JSON).`, 5000); return; }
-  if(!o || o.app!=='compliance-workbench' || o.kind!=='settings-backup' || !o.keys || typeof o.keys!=='object'){
-    toast(`${file.name} is not a Compliance Workbench backup.`, 5000); return;
-  }
-  const keys = Object.entries(o.keys).filter(([k,v])=>KEY_PREFIXES.some(p=>k.startsWith(p)) && typeof v==='string');
-  if(!keys.length){ toast('That backup has no settings in it.'); return; }
-  const when = o.saved ? new Date(o.saved).toLocaleString() : 'an unknown date';
+  try{ o = JSON.parse((await file.text()).replace(/^﻿/,'')); }catch(err){ toast(`${file.name} is not a save file (not valid JSON).`, 5000); return; }
+  const r = readSaveFile(o);
+  if(!r){ toast(`${file.name} is not a workbench save, ACAS session or STIG profile file.`, 5000); return; }
+  if(!r.keys.length){ toast('That file has no settings in it.'); return; }
+  const when = r.when ? ` (saved ${new Date(r.when).toLocaleString()})` : '';
   const unsaved = stigSnapshot().checklists.some(c=>c.dirty);
-  const msg = `Restore ${keys.length} saved setting${keys.length===1?'':'s'} from ${file.name} (backed up ${when})?\n\n`
-    + `This replaces My info, templates, drafts, Done marks, statuses and notes, report details and due-date settings in this browser.\n\n`
+  const scope = r.what==='workbench' ? 'This replaces My info, templates, drafts, Done marks, statuses and notes, report details and due-date settings in this browser.'
+              : r.what==='acas' ? 'This replaces the ACAS Done marks, statuses and notes, report details and due-date settings in this browser. STIG settings are not changed.'
+              : 'This replaces My info on the STIG tab. Nothing else is changed.';
+  const msg = `Restore from ${file.name}, ${r.label}${when}?\n\n${scope}\n\n`
     + `The workbench then reloads, so open checklists and loaded scans close. `
-    + (unsaved ? `You have checklist changes that are NOT saved yet. Cancel and click Save checklists first.` : `Your checklist and scan files are not changed.`);
+    + (unsaved ? `You have checklist changes that are NOT saved yet. Cancel and click Save checklists on the STIG tab first.` : `Your checklist and scan files are not changed.`);
   if(!confirm(msg)) return;
   try{
-    for(const k of Object.keys(ourKeys()||{})) localStorage.removeItem(k);
-    for(const [k,v] of keys) localStorage.setItem(k, v);
+    if(r.what==='workbench'){ for(const k of Object.keys(ourKeys()||{})) localStorage.removeItem(k); }
+    else for(const k of r.replace) localStorage.removeItem(k);
+    for(const [k,v] of r.keys) localStorage.setItem(k, v);
   }catch(err){ toast('This browser would not save the settings: '+err.message, 6000); return; }
   location.reload();
 });

@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 2.4.0 - 2026-12-04
+
+- **One place to save and restore.** The top bar's **Save** button (was Backup) saves the settings and tracking from both tools to one .json file:
+  - My info, templates and unfinished drafts
+  - ACAS Done marks, statuses, notes, tickets and milestones
+  - report details and due-date settings
+
+  **Restore** loads it back. Checklists stay in their .ckl/.cklb files and scans in their zips, as before.
+- **The tools' own save buttons are hidden inside the workbench.** That's the ACAS "Session file" section on its Settings tab, and STIG's Export profile / Import profile in My info. The standalone tools still have them, and the tool files aren't changed: the workbench hides them with a style when each tool loads.
+- **Restore also takes the older files**, so nothing saved before is stranded:
+  - an ACAS session file (replaces only the ACAS tracking and settings)
+  - a STIG profile export (replaces only My info)
+  - backup files from 2.1.0 to 2.3.0
+- Save files are now named `compliance-workbench-save-YYYY-MM-DD.json`.
+
 ## 2.3.0 - 2026-12-04
 
 - **STIG Comment Writer updated to v1.3.9** (was v1.3.5), with everything in its 1.3.8 and 1.3.9 releases:
