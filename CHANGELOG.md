@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 2.2.0 - 2026-12-04
+
+- **ACAS Report Reader updated to v1.3.0** (was v1.2.1), with everything in that release:
+  - a Reports tab with a live preview, plus new reports: Executive summary, Scan summary by file, Overdue findings, Exceptions and tracked items, multi-host worksheets and Scan health
+  - statuses and notes for each fix and each host: Open, Waiting on vendor, POA&M, Risk accepted, False positive or Done, with ticket number, POA&M milestone date and notes
+  - eMASS POA&M CSV export
+  - a Scan health tab that checks each host's login status
+  - Compare scans no longer counts findings as fixed on hosts with login problems
+  - scan picking moved into Scan file details
+- **System Summary follows the new ACAS statuses.**
+  - Closed findings (Done, False positive, Risk accepted) are left out of the open counts. Before, only Done was.
+  - Overdue uses the POA&M milestone date for POA&M items, matching the ACAS tool's own reports.
+  - The ACAS card adds an **On POA&M** count, and the CSV adds "ACAS on POA&M" and "ACAS closed" columns ("ACAS done" is gone).
+  - "Prepared by" from the ACAS tab now shows on the summary when the ACAS tab is open, not only after a reload.
+- Backup and Restore include the new ACAS statuses, notes, tickets and milestones, since they're saved under the same `acasrr.` keys.
+- STIG Comment Writer is unchanged at v1.3.5 (still the latest).
+
 ## 2.1.0 - 2026-12-03
 
 - **System Summary tab.** One page per system: each host's open STIG findings (CAT I/II/III, not reviewed, % reviewed) next to its open ACAS findings (Critical/High/Medium/Low, overdue), with totals.

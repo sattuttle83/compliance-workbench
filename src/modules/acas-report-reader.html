@@ -101,17 +101,36 @@ details.sec{border:1px solid var(--line);border-radius:8px;margin:10px 0;padding
 details.sec>summary{cursor:pointer;padding:10px 0;font-weight:600;font-size:16px}
 .rp .od,.rp .ds{font-size:8pt}
 #files{margin:0 0 4px}
-.sbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#0e1114;color:#fff;border-radius:8px;padding:8px 12px}
-.sbar .lbl{font-size:12px;color:#9aa5b1;font-weight:600}
-.sbar select{font:inherit;font-size:15px;padding:6px 10px;border-radius:6px;border:1px solid #3a434c;background:#252b31;color:#fff;max-width:100%;min-height:38px}
-.sbar .vinfo{font-size:13px;color:#cfd6dd}
-.schip{display:inline-flex;align-items:center;gap:7px;border:1px solid #3a434c;background:#252b31;color:#cfd6dd;border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;min-height:34px;max-width:100%}
-.schip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.schip.on{border-color:#fff;color:#fff;background:#323a42}
-.schip input,#scanDet input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:var(--accent)}
-.sbar .sb{background:transparent;border-color:#3a434c;color:#fff;min-height:34px;padding:4px 12px}
+.sumv{font-weight:400;font-size:13px;color:var(--mute);margin-left:8px}
+.ckall{display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+#scanDet th input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:var(--accent)}
+#scanDet td input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:var(--accent)}
 tr.hdone td{color:var(--mute)}tr.hdone td:nth-child(2) a{text-decoration:line-through}
 input.hcb{width:20px;height:20px;margin:0;accent-color:#1f9d55;cursor:pointer}
+.stp{color:#fff;border-radius:4px;padding:1px 7px;font-size:12px;font-weight:600;white-space:nowrap}
+.stpanel{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:10px;margin-bottom:12px}
+.stpanel select,.stpanel textarea{font:inherit;font-size:15px;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);width:100%}
+.stpanel textarea{resize:vertical;min-height:40px}
+.stpanel .fld input{background:var(--panel)}
+select.hsel,input.hnote{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:var(--soft);color:var(--ink);max-width:170px}
+input.hnote{width:150px}
+.rp .stp{font-size:8pt}
+.fld[hidden]{display:none}
+td a.lk{white-space:nowrap}
+.reps{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){.reps{grid-template-columns:minmax(0,1fr)}}
+.replist{display:flex;flex-direction:column;gap:6px}
+.repc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;border-radius:8px;min-height:44px}
+.repc span{font-size:12.5px;color:var(--mute);line-height:1.35}
+.repc.on{border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent);background:var(--soft)}
+.paper{background:#fff;color:#111;border:1px solid var(--line);border-radius:4px;padding:28px 34px;box-shadow:0 2px 10px rgba(0,0,0,.15);max-height:78vh;overflow:auto;margin-top:10px;font-size:13px;line-height:1.4}
+.paper .meta td{color:#111}
+.pmkp{text-align:center;font-weight:700;font-size:12px;margin:-8px 0 8px}
+.paper .pmkp:last-child{margin:12px 0 -8px}
+.rp table.kpi td{border:1px solid #b8bfc6;text-align:center;padding:6px 4px;width:16.6%}
+.rp .kn{font-size:18pt;font-weight:700;line-height:1.1}.rp .kl{font-size:8pt;color:#444}
+.rp .pbrk{break-before:page}.paper .pbrk{border-top:2px dashed #b8bfc6;margin:18px 0}
+.rp h2.hh{margin-top:0}
 #printArea{display:none}
 @media print{
  body>*:not(#printArea){display:none!important}
@@ -146,7 +165,7 @@ input.hcb{width:20px;height:20px;margin:0;accent-color:#1f9d55;cursor:pointer}
 </head>
 <body>
 <header>
-  <div><h1><b>ACAS</b> Report Reader</h1><div class="sub">v1.2.1 · Runs entirely in this browser. No network, nothing is uploaded.</div></div>
+  <div><h1><b>ACAS</b> Report Reader</h1><div class="sub">v1.3.0 · Runs entirely in this browser. No network, nothing is uploaded.</div></div>
   <div class="sp"></div>
   <button class="pri" id="btnLoad" title=".zip, .nessus or .csv">Load scans</button>
   <button id="btnSample">Load sample data</button>
@@ -175,13 +194,15 @@ input.hcb{width:20px;height:20px;margin:0;accent-color:#1f9d55;cursor:pointer}
       <label class="chip"><input type="checkbox" data-sev="0"><span class="dot s0"></span>Info</label>
       <label class="chip"><input type="checkbox" id="fExp">Exploit available</label>
       <label class="chip"><input type="checkbox" id="fOver">Overdue only</label>
-      <label class="chip"><input type="checkbox" id="fDone">Hide done</label>
+      <label class="chip" title="Hides Done, False positive and Risk accepted"><input type="checkbox" id="fDone">Hide closed</label>
     </div>
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="overview">Overview</button>
       <button role="tab" data-tab="fix">Fix Plan</button>
       <button role="tab" data-tab="rem">Remediated</button>
+      <button role="tab" data-tab="reports">Reports</button>
       <button role="tab" data-tab="cmp">Compare scans</button>
+      <button role="tab" data-tab="health">Scan health</button>
       <button role="tab" data-tab="hosts">Hosts</button>
       <button role="tab" data-tab="vulns">Vulnerabilities</button>
       <button role="tab" data-tab="export">Export</button>
@@ -207,19 +228,48 @@ const saveDone=()=>{try{localStorage.setItem('acasrr.done',JSON.stringify([...DO
 const HD=new Map();
 try{const raw=JSON.parse(localStorage.getItem('acasrr.hostdone')||'[]');if(Array.isArray(raw))raw.forEach(x=>x&&x.fix&&x.host&&HD.set(x.fix+'|'+x.host,x))}catch(e){}
 const hk=(fix,host)=>fix+'|'+host;
-const hostDone=(fix,host)=>DONE.has(fix)||HD.has(hk(fix,host));
-const isDoneF=f=>hostDone(f.fixId,f.hostKey);
+const hostDone=(fix,host)=>{const k=hk(fix,host);if(HD.has(k))return true;const o=typeof HST!=='undefined'&&HST.get(k);return DONE.has(fix)&&!(o&&o.status)};
+const isDoneF=f=>typeof HST==='undefined'?hostDone(f.fixId,f.hostKey):fstat(f)==='done';
 const clearHD=fix=>{for(const k of [...HD.keys()])if(k.startsWith(fix+'|'))HD.delete(k)};
-let META={sys:'',by:'',mark:''};
+/* statuses + notes */
+const STL={open:'Open',vendor:'Waiting on vendor',poam:'POA&M',ra:'Risk accepted',fp:'False positive',done:'Done'};
+const STC={vendor:'#b7791f',poam:'#2b6cb0',ra:'#6b46c1',fp:'#4a5568',done:'#1f9d55',open:'#718096'};
+const CLOSED=new Set(['done','fp','ra']);
+const STAT=new Map(),HST=new Map();
+try{(JSON.parse(localStorage.getItem('acasrr.stat')||'[]')||[]).forEach(x=>x&&x.id&&STAT.set(x.id,x))}catch(e){}
+try{(JSON.parse(localStorage.getItem('acasrr.hstat')||'[]')||[]).forEach(x=>x&&x.fix&&x.host&&HST.set(x.fix+'|'+x.host,x))}catch(e){}
+const saveStat=()=>{try{localStorage.setItem('acasrr.stat',JSON.stringify([...STAT.values()]));localStorage.setItem('acasrr.hstat',JSON.stringify([...HST.values()]))}catch(e){}};
+const fixStat=fix=>DONE.has(fix)?'done':(STAT.get(fix)||{}).status||'open';
+const hostStat=(fix,host)=>{const k=hk(fix,host);if(HD.has(k))return 'done';const h=HST.get(k);if(h&&h.status)return h.status;return fixStat(fix)};
+const fstat=f=>hostStat(f.fixId,f.hostKey);
+const isClosedF=f=>CLOSED.has(fstat(f));
+const fNote=f=>{const h=HST.get(hk(f.fixId,f.hostKey)),g=STAT.get(f.fixId)||{};return [h&&h.note,g.note].filter(Boolean).join(' | ')};
+const msDate=fix=>{const m=(STAT.get(fix)||{}).ms;if(!m)return null;const d=new Date(m+'T00:00:00');return isNaN(d)?null:d};
+function effDueIn(f){
+  if(fstat(f)==='poam'){const d=msDate(f.fixId);if(d){const n=new Date();n.setHours(0,0,0,0);return Math.round((d-n)/864e5)}}
+  return f.dueIn;
+}
+const effDue=f=>fstat(f)==='poam'&&msDate(f.fixId)?msDate(f.fixId):f.due;
+const stPill=st=>st&&st!=='open'?`<span class="stp" style="background:${STC[st]}">${esc(STL[st])}</span>`:'';
+function setStat(fix,patch){
+  const g=S.agg.groups.get(fix);const cur=STAT.get(fix)||{id:fix,title:g?g.title:fix,status:'open',note:'',ticket:'',ms:''};
+  Object.assign(cur,patch,{at:new Date().toISOString()});STAT.set(fix,cur);saveStat();
+}
+function setHStat(fix,host,patch){
+  const cur=HST.get(hk(fix,host))||{fix,host,status:'',note:''};
+  Object.assign(cur,patch,{at:new Date().toISOString()});
+  if(!cur.status&&!cur.note)HST.delete(hk(fix,host));else HST.set(hk(fix,host),cur);saveStat();
+}
+let META={sys:'',by:'',mark:'',org:'',ctrl:'SI-2'};
 try{Object.assign(META,JSON.parse(localStorage.getItem('acasrr.meta')||'{}'))}catch(e){}
 const saveMeta=()=>{try{localStorage.setItem('acasrr.meta',JSON.stringify(META))}catch(e){}};
-const APPV='1.2.1';
+const APPV='1.3.0';
 let SLA={days:{4:21,3:30,2:90,1:180},basis:'patch'};
 try{const s=JSON.parse(localStorage.getItem('acasrr.sla')||'null');if(s&&s.days)SLA={days:{...SLA.days,...s.days},basis:s.basis||'patch'}}catch(e){}
 const saveSLA=()=>{try{localStorage.setItem('acasrr.sla',JSON.stringify(SLA))}catch(e){}};
 const fmtDT=s=>{if(!s)return 'Unknown';const d=new Date(s);return isNaN(d)?'Unknown':d.toLocaleDateString()+' '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})};
 const pct=(a,b)=>b?Math.round(a/b*1000)/10:0;
-const S={all:new Map(),base:new Map(),baseFiles:[],hostInfo:new Map(),files:[],fileList:[],sel:new Set(),vm:null,scanOpen:false,tab:'fix',open:new Set(),openHost:null,openPlugin:null,agg:null};
+const S={rep:'exec',repHosts:'open',all:new Map(),base:new Map(),baseFiles:[],hostInfo:new Map(),files:[],fileList:[],sel:new Set(),vm:null,scanOpen:false,tab:'fix',open:new Set(),openHost:null,openPlugin:null,agg:null};
 
 function toast(m,ms){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',ms||2600)}
 
@@ -386,13 +436,44 @@ function applySLA(){
   for(const f of S.all.values())set(f);
   for(const f of S.base.values())set(f);
 }
-const isOver=f=>f.dueIn!=null&&f.dueIn<0&&!isDoneF(f);
+const isOver=f=>{if(isClosedF(f))return false;const d=effDueIn(f);return d!=null&&d<0};
 function dueBadge(d,done){
   if(done||d==null)return '';
   if(d<0)return `<span class="od">Overdue ${-d}d</span>`;
   if(d<=7)return `<span class="ds">Due in ${d}d</span>`;
   return `<span class="dn">Due in ${d}d</span>`;
 }
+/* ---------- scan health ---------- */
+const HP={'21745':['fail','Local checks not run: OS patch assessment failed'],'104410':['fail','Credentials were rejected'],'110723':['fail','No credentials were provided for this host'],'26917':['fail','Nessus could not read the Windows registry'],
+  '110385':['warn','Logged in, but with insufficient privileges'],'117885':['warn','Intermittent login failures during the scan'],'24786':['warn','Windows scan was not run with admin rights'],'10428':['warn','Windows registry was not fully accessible'],'117886':['warn','OS patch assessment not available']};
+const HOK=new Set(['117887','141118','110095']);
+const firstLine=o=>String(o||'').split('\n').map(x=>x.trim()).filter(x=>x&&!/^[-=]+$/.test(x)).slice(0,2).join(' ').slice(0,200);
+function evalHealth(h){
+  const issues=[];const okSig=[...h.hp.keys()].some(k=>HOK.has(k));
+  for(const [pid,out] of h.hp){const d=HP[pid];if(!d)continue;if(pid==='117886'&&okSig)continue;issues.push({lvl:d[0],pid,msg:d[1],detail:firstLine(out)})}
+  if(h.cred==='no'&&!['21745','110723','104410'].some(k=>h.hp.has(k)))issues.push({lvl:'fail',pid:'19506',msg:'Scan ran without credentials',detail:''});
+  const fl=S.fileList.find(x=>x.name===h.src);
+  if(fl&&fl.end){const age=Math.floor((Date.now()-fl.end)/864e5);if(age>30)issues.push({lvl:'warn',pid:'',msg:`Scan is ${age} days old`,detail:''})}
+  const lvl=issues.some(i=>i.lvl==='fail')?'fail':issues.some(i=>i.lvl==='warn')?'warn':(okSig||h.cred==='yes')?'ok':'unknown';
+  return {lvl,issues};
+}
+const HLL={ok:['OK','#1f9d55'],warn:['Warning','#b7791f'],fail:['Problem','#e8251a'],unknown:['Unknown','#718096']};
+const hPill=h=>{const v=HLL[(h&&h.health&&h.health.lvl)||'unknown'];return `<span class="stp" style="background:${v[1]}">${v[0]}</span>`};
+function healthHosts(){const keys=new Set();for(const f of viewItems())keys.add(f.hostKey);const ord={fail:0,warn:1,unknown:2,ok:3};
+  return [...keys].map(k=>S.hostInfo.get(k)).filter(h=>h&&h.health).sort((a,b)=>ord[a.health.lvl]-ord[b.health.lvl]||a.key.localeCompare(b.key,undefined,{numeric:true}))}
+function vHealth(){
+  const hs=healthHosts();const n=k=>hs.filter(h=>h.health.lvl===k).length;
+  const card=(v,l)=>`<div class="card"><div class="n">${v}</div><div class="l">${l}</div></div>`;
+  const bad=hs.filter(h=>h.health.lvl==='fail'||h.health.lvl==='warn');
+  return `<h3>Scan health</h3><p class="mute">Checks whether each host was really scanned with working credentials, using the Tenable plugins that report login status (21745, 104410, 110723, 110385, 117885, 24786, 26917, 10428, 117886; good logins: 117887, 141118, 110095; plus 19506). A host with a login problem looks cleaner than it is, so its results can't be trusted until it's rescanned.</p>
+  <div class="cards">${card(n('fail'),'Login problems')}${card(n('warn'),'Warnings')}${card(n('ok'),'Healthy')}${card(n('unknown'),'Unknown')}</div>
+  ${n('unknown')?`<p class="mute">Unknown means the file has none of the login status plugins. Tenable.sc CSV exports usually leave out informational plugins. Load the .nessus file, or include severity Info in the export, to check these hosts.</p>`:''}
+  <div class="row" style="margin-top:12px"><button data-act="copyBadNames"${bad.length?'':' disabled'}>Copy problem host names</button><button data-act="copyBadIps"${bad.length?'':' disabled'}>Copy problem IPs</button><button data-dl="health">Download CSV</button><button data-cp="health">Copy CSV</button></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Status</th><th>Host</th><th>IP</th><th>OS</th><th>Scan file</th><th>What's wrong</th></tr></thead><tbody>
+  ${hs.map(h=>`<tr><td>${hPill(h)}</td><td><a class="lk" data-goto-host="${esc(h.key)}">${esc(hostShort(h))}</a></td><td>${esc(h.ip)}</td><td>${esc(h.os)}</td><td class="mute">${esc(h.src)}</td><td>${h.health.issues.length?h.health.issues.map(i=>`<div><b>${esc(i.msg)}</b>${i.pid?` <span class="mute">(plugin ${esc(i.pid)})</span>`:''}${i.detail?`<div class="mute">${esc(i.detail)}</div>`:''}</div>`).join(''):h.health.lvl==='ok'?'<span class="mute">Credentialed scan looks good</span>':'<span class="mute">No login status plugins in this file</span>'}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+const healthCSV=()=>toCSV([['Status','Host','IP','FQDN','OS','Scan File','Issues'],...healthHosts().map(h=>[HLL[h.health.lvl][0],hostShort(h),h.ip,h.fqdn,h.os,h.src,h.health.issues.map(i=>i.msg+(i.pid?' (plugin '+i.pid+')':'')+(i.detail?': '+i.detail:'')).join(' | ')])]);
 function buildHostInfo(){
   S.hostInfo=new Map();
   for(const f of [...S.base.values(),...S.all.values()]){
@@ -402,6 +483,9 @@ function buildHostInfo(){
     if(f.pluginId==='19506'){const m=f.output.match(/Credentialed checks\s*:\s*(yes|no)/i);if(m)h.cred=m[1].toLowerCase()}
     if(f.pluginId==='11936'&&!h.os){const m=f.output.match(/Remote operating system\s*:\s*(.+)/i);if(m)h.os=m[1].trim()}
   }
+  for(const h of S.hostInfo.values()){h.hp=new Map();h.src=''}
+  for(const f of S.all.values()){const h=S.hostInfo.get(f.hostKey);if(!h)continue;if(HP[f.pluginId]||HOK.has(f.pluginId))h.hp.set(f.pluginId,f.output);if(f.src)h.src=f.src}
+  for(const h of S.hostInfo.values())h.health=evalHealth(h);
 }
 async function loadFiles(files,target){
   const errs=[];let zipN=0;
@@ -525,24 +609,25 @@ function scanBar(){
   const cur=curFiles(),base=S.fileList.filter(f=>f.kind==='base'),sel=selFiles();
   const hosts=new Set();for(const x of viewItems())hosts.add(x.hostKey);
   const cb=f=>`<input type="checkbox" data-sel="${f.id}"${S.sel.has(f.id)?' checked':''} aria-label="View ${esc(f.name)}">`;
-  return `<div class="sbar"><span class="lbl">Scans</span>
-   ${cur.map(f=>`<label class="schip${S.sel.has(f.id)?' on':''}" title="${esc(fileLabel(f))}">${cb(f)}<span>${esc(f.name)}</span></label>`).join('')}
-   ${cur.length>1?'<button class="sb" data-selall>All</button><button class="sb" data-selnone>None</button>':''}
-   <span class="vinfo">${sel.length?`Viewing ${sel.length} of ${cur.length} scan${cur.length===1?'':'s'} · ${hosts.size} host${hosts.size===1?'':'s'}`:'<b style="color:#ff8a80">No scans selected. Check one to view it.</b>'}${base.length?` · baseline: ${esc(base.map(b=>b.name).join(', '))}`:''}</span></div>
-  <details class="sec" id="scanDet"${S.scanOpen?' open':''}><summary>Scan file details (${S.fileList.length})</summary>
-   <div class="scroll"><table class="stack"><thead><tr><th>View</th><th>File</th><th>Role</th><th>Scan name</th><th>Policy</th><th>Scan dates</th><th class="r">Hosts</th><th class="r">Rows</th><th class="r">Size</th><th>Loaded</th><th></th></tr></thead><tbody>
+  const all=cur.length&&sel.length===cur.length;
+  const view=sel.length?`Viewing ${sel.length} of ${cur.length} scan${cur.length===1?'':'s'} · ${hosts.size} host${hosts.size===1?'':'s'}`:'<span style="color:var(--accent)">No scans checked. Open this and check one to view it.</span>';
+  return `<details class="sec" id="scanDet"${S.scanOpen?' open':''}><summary>Scan file details (${S.fileList.length}) <span class="sumv">${view}${base.length?` · baseline: ${esc(base.map(b=>b.name).join(', '))}`:''}</span></summary>
+   <div class="scroll"><table class="stack"><thead><tr><th><label class="ckall" title="Check or uncheck all current scans"><input type="checkbox" data-selall-cb${all?' checked':''} aria-label="Check all scans"${cur.length?'':' disabled'}>View</label></th><th>File</th><th>Role</th><th>Scan name</th><th>Policy</th><th>Scan dates</th><th class="r">Hosts</th><th class="r">Rows</th><th class="r">Size</th><th>Loaded</th><th></th></tr></thead><tbody>
    ${S.fileList.map(f=>`<tr${S.sel.has(f.id)?' style="font-weight:600"':''}><td>${f.kind==='cur'?cb(f):'<span class="mute">n/a</span>'}</td><td>${esc(f.name)}</td><td>${f.kind==='base'?'Baseline':'Current'}</td><td>${esc(f.report)}</td><td>${esc(f.policy)}</td><td>${esc(scanRange(f))}</td><td class="r">${f.hosts}</td><td class="r">${f.rows.toLocaleString()}</td><td class="r">${f.size?fmtSize(f.size):''}</td><td>${esc(f.loaded.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))}</td><td><button data-rmfile="${f.id}" title="Unload this file">Remove</button></td></tr>`).join('')}
-   </tbody></table></div><p class="mute">Check the scans you want to see. Every tab, export and PDF uses only the checked scans. Compare scans always uses every current scan. Removing a file only unloads it here. Your Done marks stay.</p></details>`;
+   </tbody></table></div><p class="mute">Check the scans you want to see. Every tab, export and PDF uses only the checked scans. Compare scans always uses every current scan. Removing a file only unloads it here. Your Done marks and statuses stay.</p></details>`;
 }
 
 /* ---------- session file ---------- */
-function sessionJSON(){return JSON.stringify({app:'acas-report-reader',version:APPV,saved:new Date().toISOString(),meta:META,sla:SLA,done:[...DONE.values()],hostDone:[...HD.values()]},null,1)}
+function sessionJSON(){return JSON.stringify({app:'acas-report-reader',version:APPV,saved:new Date().toISOString(),meta:META,sla:SLA,done:[...DONE.values()],hostDone:[...HD.values()],status:[...STAT.values()],hostStatus:[...HST.values()]},null,1)}
 function loadSession(text,name){
   let o;try{o=JSON.parse(String(text).replace(/^\uFEFF/,''))}catch(e){toast('Session file is not valid JSON');return}
   if(!o||o.app!=='acas-report-reader'){toast(`${name||'File'} is not an ACAS Report Reader session`);return}
   let n=0;
   if(Array.isArray(o.done))for(const d of o.done){if(d&&d.id){if(!DONE.has(d.id))n++;DONE.set(d.id,d)}}
   if(Array.isArray(o.hostDone))for(const d of o.hostDone){if(d&&d.fix&&d.host)HD.set(hk(d.fix,d.host),d)}
+  if(Array.isArray(o.status))for(const d of o.status){if(d&&d.id)STAT.set(d.id,d)}
+  if(Array.isArray(o.hostStatus))for(const d of o.hostStatus){if(d&&d.fix&&d.host)HST.set(hk(d.fix,d.host),d)}
+  saveStat();
   if(o.meta)Object.assign(META,o.meta);
   if(o.sla&&o.sla.days)SLA={days:{...SLA.days,...o.sla.days},basis:o.sla.basis||SLA.basis};
   saveDone();saveMeta();saveSLA();
@@ -557,7 +642,7 @@ function passFn(ignoreHide,ignoreOver){
   const q=$('#q').value.trim().toLowerCase();const terms=q?q.split(/\s+/):[];
   const sev=new Set([...document.querySelectorAll('[data-sev]')].filter(c=>c.checked).map(c=>+c.dataset.sev));
   const exp=$('#fExp').checked,hd=!ignoreHide&&$('#fDone').checked,ov=!ignoreOver&&$('#fOver').checked;
-  return f=>sev.has(f.sev)&&!(exp&&!f.exploit)&&!(hd&&isDoneF(f))&&!(ov&&!isOver(f))&&(!terms.length||terms.every(t=>f.hay.includes(t)));
+  return f=>sev.has(f.sev)&&!(exp&&!f.exploit)&&!(hd&&isClosedF(f))&&!(ov&&!isOver(f))&&(!terms.length||terms.every(t=>f.hay.includes(t)));
 }
 function filtered(ignoreHide,ignoreOver){
   const p=passFn(ignoreHide,ignoreOver);const out=[];
@@ -573,7 +658,7 @@ function aggregate(list){
     let p=plugins.get(f.pluginId);if(!p){p={id:f.pluginId,name:f.pluginName,sev:f.sev,f0:f,items:[],hosts:new Set()};plugins.set(f.pluginId,p)}
     p.items.push(f);p.hosts.add(f.hostKey);if(f.sev>p.sev)p.sev=f.sev;
     let g=groups.get(f.fixId);if(!g){g={id:f.fixId,title:f.fix,items:[],hosts:new Set(),plugins:new Map(),sev:0,iav:new Set(),exploit:false,score:0,maxAge:null,dueIn:null,due:null};groups.set(f.fixId,g)}
-    g.items.push(f);if(f.dueIn!=null&&(g.dueIn==null||f.dueIn<g.dueIn)){g.dueIn=f.dueIn;g.due=f.due}g.hosts.add(f.hostKey);g.score+=W[f.sev];if(f.sev>g.sev)g.sev=f.sev;f.iavms.forEach(x=>g.iav.add(x));if(f.exploit)g.exploit=true;
+    g.items.push(f);if(!isClosedF(f)){const di=effDueIn(f);if(di!=null&&(g.dueIn==null||di<g.dueIn)){g.dueIn=di;g.due=effDue(f)}}g.hosts.add(f.hostKey);g.score+=W[f.sev];if(f.sev>g.sev)g.sev=f.sev;f.iavms.forEach(x=>g.iav.add(x));if(f.exploit)g.exploit=true;
     if(f.age!=null&&(g.maxAge==null||f.age>g.maxAge))g.maxAge=f.age;
     if(!g.plugins.has(f.pluginId))g.plugins.set(f.pluginId,f);
   }
@@ -598,18 +683,19 @@ function refresh(){
   const has=S.all.size>0;
   $('#empty').hidden=has;$('#app').hidden=!has;
   $('#files').innerHTML=scanBar();
+  {const ca=document.querySelector('[data-selall-cb]');if(ca){const n=selFiles().length,t=curFiles().length;ca.indeterminate=n>0&&n<t}}
   if(has)render();
 }
 function render(){
   S.agg=aggregate(filtered());
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===S.tab));
-  $('#view').innerHTML=({overview:vOverview,fix:vFix,rem:vRem,cmp:vCompare,hosts:vHosts,vulns:vVulns,export:vExport,settings:vSettings})[S.tab]();
+  $('#view').innerHTML=({overview:vOverview,fix:vFix,rem:vRem,reports:vReports,cmp:vCompare,health:vHealth,hosts:vHosts,vulns:vVulns,export:vExport,settings:vSettings})[S.tab]();
 }
 function sevStrip(c){const t=c.reduce((a,b)=>a+b,0)||1;return [4,3,2,1,0].filter(s=>c[s]).map(s=>`<div class="s${s}" style="width:${c[s]/t*100}%" title="${SEVN[s]}: ${c[s]}"></div>`).join('')}
 
 function vOverview(){
   const A=S.agg;const vh=new Set([...viewItems()].map(f=>f.hostKey));const hi=[...S.hostInfo.values()].filter(h=>vh.has(h.key));
-  const nonCred=hi.filter(h=>h.cred==='no');
+  const badH=hi.filter(h=>h.health&&(h.health.lvl==='fail'||h.health.lvl==='warn'));const failN=badH.filter(h=>h.health.lvl==='fail').length;
   const exp=A.list.filter(f=>f.exploit).length;
   const catI=A.list.filter(f=>f.cat==='I').length;
   const ages=[0,0,0,0];for(const f of A.list){if(f.age==null)continue;ages[f.age<=30?0:f.age<=90?1:f.age<=180?2:3]++}
@@ -619,11 +705,11 @@ function vOverview(){
   return `<div class="cards">
     ${card(A.hosts.size,'Hosts with findings')}${card(A.list.length,'Findings in view')}
     ${card(A.c[4],'Critical')}${card(A.c[3],'High')}${card(A.c[2],'Medium')}${card(A.c[1],'Low')}
-    ${card(catI,'CAT I')}${card(exp,'Exploit available')}${card(A.G.length,'Fix actions')}${card(A.list.filter(isOver).length,'Overdue (open)')}${card(A.list.filter(f=>!isDoneF(f)&&f.dueIn!=null&&f.dueIn>=0&&f.dueIn<=7).length,'Due within 7 days')}
+    ${card(catI,'CAT I')}${card(exp,'Exploit available')}${card(A.G.length,'Fix actions')}${card(A.list.filter(isOver).length,'Overdue (open)')}${card(A.list.filter(f=>{if(isClosedF(f))return false;const d=effDueIn(f);return d!=null&&d>=0&&d<=7}).length,'Due within 7 days')}
   </div>
   <div class="strip">${sevStrip(A.c)}</div>
   <div class="legend">${[4,3,2,1,0].map(s=>`<span><span class="sev s${s}">${SEVN[s]}</span> ${A.c[s].toLocaleString()}</span>`).join('')}</div>
-  ${nonCred.length?`<div class="warn"><b>${nonCred.length} host(s) scanned without credentials.</b> Their results are likely incomplete; check scan credentials and rescan: ${nonCred.slice(0,12).map(h=>esc(hostShort(h))).join(', ')}${nonCred.length>12?' …':''}</div>`:''}
+  ${badH.length?`<div class="warn"><b>${failN?failN+' host(s) have login problems':''}${failN&&badH.length-failN?' and ':''}${badH.length-failN?(badH.length-failN)+' host(s) have scan warnings':''}.</b> Results for these hosts are likely incomplete: ${badH.slice(0,10).map(h=>esc(hostShort(h))).join(', ')}${badH.length>10?' …':''}. <a class="lk" data-gotab="health">Open Scan health</a></div>`:''}
   <div class="two">
     <div><h3>Top fixes by impact</h3><p class="mute">Each one is a single piece of work that clears every finding listed.</p>
       ${A.G.slice(0,10).map(g=>`<div class="hbar"><a data-goto-fix="${esc(g.id)}" title="${esc(g.title)}">${esc(g.title)}</a><div class="b"><div class="s${g.sev}" style="width:${g.items.length/maxG*100}%"></div></div><span class="mute">${g.items.length} on ${g.hosts.size} host${g.hosts.size>1?'s':''}</span></div>`).join('')||'<p class="mute">Nothing matches the filters.</p>'}
@@ -649,10 +735,15 @@ function vFix(){
       <span class="t">${esc(g.title)}</span>
       <span class="m">${g.hosts.size} host${g.hosts.size>1?'s':''} · ${g.items.length} finding${g.items.length>1?'s':''} · ${g.plugins.size} plugin${g.plugins.size>1?'s':''}${g.exploit?' · <b style="color:var(--accent)">exploit</b>':''}${g.maxAge!=null?` · oldest patch ${g.maxAge}d`:''}</span> ${dueBadge(g.dueIn,DONE.has(g.id))}
       ${!DONE.has(g.id)?(()=>{const n=[...g.hosts].filter(k=>HD.has(hk(g.id,k))).length;return n?`<span class="ds" style="background:#1f9d55;color:#fff">${n}/${g.hosts.size} hosts done</span>`:''})():''}
+      ${DONE.has(g.id)?'':stPill(fixStat(g.id))}${(STAT.get(g.id)||{}).note||(STAT.get(g.id)||{}).ticket?'<span class="dn" title="Has notes">notes</span>':''}
       <span aria-hidden="true">${op?'▾':'▸'}</span>
     </div>${op?`<div class="gb">${fixBody(g)}</div>`:''}</div>`}).join('')}`;
 }
 const hcb=(fix,host,h)=>`<input type="checkbox" class="hcb" data-hdone="${esc(fix)}" data-host="${esc(host)}"${hostDone(fix,host)?' checked':''} aria-label="Mark ${esc(hostShort(h||{key:host}))} done" title="Mark this host done for this fix">`;
+function hsel(fix,host){
+  const cur=(HST.get(hk(fix,host))||{}).status||'';
+  return `<select class="hsel" data-hstat="${esc(fix)}" data-host="${esc(host)}" aria-label="Host status"><option value=""${cur?'':' selected'}>Same as fix</option>${['open','vendor','poam','ra','fp'].map(k=>`<option value="${k}"${cur===k?' selected':''}>${esc(STL[k])}</option>`).join('')}</select>`;
+}
 function fixHosts(fix){const s=new Set();for(const f of viewItems())if(f.fixId===fix)s.add(f.hostKey);return s}
 function setHostDone(fix,host,on){
   const now=new Date().toISOString();
@@ -660,7 +751,7 @@ function setHostDone(fix,host,on){
   if(on){
     HD.set(hk(fix,host),{fix,host,title,at:now});
     const all=fixHosts(fix);
-    if(all.size&&[...all].every(k=>HD.has(hk(fix,k)))){DONE.set(fix,{id:fix,title,at:now});toast(`All ${all.size} hosts done: "${title}" marked complete`)}
+    if(all.size&&[...all].every(k=>HD.has(hk(fix,k))||['fp','ra'].includes((HST.get(hk(fix,k))||{}).status))){DONE.set(fix,{id:fix,title,at:now});toast(`All ${all.size} hosts done: "${title}" marked complete`)}
   }else{
     if(DONE.has(fix)){const at=DONE.get(fix).at;for(const k of fixHosts(fix))if(k!==host&&!HD.has(hk(fix,k)))HD.set(hk(fix,k),{fix,host:k,title,at});DONE.delete(fix)}
     HD.delete(hk(fix,host));
@@ -674,7 +765,14 @@ function fixBody(g){
   for(const f of g.items){const cur=byHost.get(f.hostKey);if(!cur||(f.pluginId===r.pluginId&&cur.pluginId!==r.pluginId)||(!cur.inst&&f.inst))byHost.set(f.hostKey,f);}
   const cnt=new Map();for(const f of g.items)cnt.set(f.hostKey,(cnt.get(f.hostKey)||0)+1);
   const rows=[...byHost.values()].sort((a,b)=>a.hostKey.localeCompare(b.hostKey,undefined,{numeric:true}));
-  return `<div class="rec"><div class="h">Recommended action, from the newest plugin in this group (${esc(r.pluginId)}${r.patchD?', patch published '+fmtD(r.patchD):''}). Applying it usually clears the older findings below too.</div>
+  const st=STAT.get(g.id)||{},fs=fixStat(g.id);
+  const panel=`<div class="stpanel">
+    <label class="fld">Status<select data-fstat="${esc(g.id)}">${Object.entries(STL).map(([k,v])=>`<option value="${k}"${fs===k?' selected':''}>${esc(v)}</option>`).join('')}</select></label>
+    <label class="fld">Ticket / CR #<input data-fticket="${esc(g.id)}" value="${esc(st.ticket||'')}" placeholder="e.g. CR-1234"></label>
+    <label class="fld"${fs==='poam'?'':' hidden'}>POA&amp;M milestone date<input type="date" data-fms="${esc(g.id)}" value="${esc(st.ms||'')}"></label>
+    <label class="fld" style="flex:3 1 320px">Notes<textarea data-fnote="${esc(g.id)}" rows="2" placeholder="What was done, why it's an exception, vendor ticket…">${esc(st.note||'')}</textarea></label>
+  </div>`;
+  return panel+`<div class="rec"><div class="h">Recommended action, from the newest plugin in this group (${esc(r.pluginId)}${r.patchD?', patch published '+fmtD(r.patchD):''}). Applying it usually clears the older findings below too.</div>
     <div class="pre">${esc(r.solution||'No solution text in the scan. See the plugin details.')}</div>
     ${g.iav.size?`<div class="mute" style="margin-top:6px">IAVM: ${[...g.iav].map(esc).join(', ')}</div>`:''}</div>
   <h3>Plugins in this group</h3>
@@ -683,17 +781,17 @@ function fixBody(g){
   </tbody></table></div>
   <div class="row" style="margin-top:12px"><h3 style="margin:0">Affected hosts (${rows.length})</h3><span class="mute">${rows.filter(f=>hostDone(g.id,f.hostKey)).length} done. Check each host as you finish it.</span><span class="sp"></span>
     <button data-copy-hosts="${esc(g.id)}" data-mode="name">Copy host names</button><button data-copy-hosts="${esc(g.id)}" data-mode="ip">Copy IPs</button><button data-export-group="${esc(g.id)}">Export CSV</button></div>
-  <div class="scroll"><table class="stack"><thead><tr><th>Done</th><th>Host</th><th>IP</th><th>OS</th><th>Path</th><th>Installed</th><th>Fixed</th><th class="r">Findings</th></tr></thead><tbody>
-  ${rows.map(f=>{const h=S.hostInfo.get(f.hostKey)||{};const dn=hostDone(g.id,f.hostKey);return `<tr${dn?' class="hdone"':''}><td>${hcb(g.id,f.hostKey,h)}</td><td><a class="lk" data-goto-host="${esc(f.hostKey)}">${esc(hostShort(h))}</a></td><td>${esc(h.ip)}</td><td>${esc(h.os)}</td><td>${esc(f.path)}</td><td>${esc(f.inst)}</td><td>${esc(f.fixed)}</td><td class="r">${cnt.get(f.hostKey)}</td></tr>`}).join('')}
+  <div class="scroll"><table class="stack"><thead><tr><th>Done</th><th>Host</th><th>IP</th><th>OS</th><th>Path</th><th>Installed</th><th>Fixed</th><th class="r">Findings</th><th>Host status</th><th>Host note</th></tr></thead><tbody>
+  ${rows.map(f=>{const h=S.hostInfo.get(f.hostKey)||{};const dn=hostDone(g.id,f.hostKey);return `<tr${dn?' class="hdone"':''}><td>${hcb(g.id,f.hostKey,h)}</td><td><a class="lk" data-goto-host="${esc(f.hostKey)}">${esc(hostShort(h))}</a></td><td>${esc(h.ip)}</td><td>${esc(h.os)}</td><td>${esc(f.path)}</td><td>${esc(f.inst)}</td><td>${esc(f.fixed)}</td><td class="r">${cnt.get(f.hostKey)}</td><td>${hsel(g.id,f.hostKey)}</td><td><input class="hnote" data-hnote="${esc(g.id)}" data-host="${esc(f.hostKey)}" value="${esc((HST.get(hk(g.id,f.hostKey))||{}).note||'')}" placeholder="Note"></td></tr>`}).join('')}
   </tbody></table></div>`;
 }
 
 function vHosts(){
   const A=S.agg;
   return `<div class="row"><b>${A.H.length} hosts</b><span class="mute">sorted by weighted risk. Click a host to open its worksheet.</span></div>
-  <div class="scroll"><table class="stack"><thead><tr><th>Host</th><th>IP</th><th>OS</th><th>Creds</th><th class="r">Crit</th><th class="r">High</th><th class="r">Med</th><th class="r">Low</th><th class="r">Overdue</th><th class="r">Fix actions</th></tr></thead><tbody>
+  <div class="scroll"><table class="stack"><thead><tr><th>Host</th><th>IP</th><th>OS</th><th>Scan</th><th class="r">Crit</th><th class="r">High</th><th class="r">Med</th><th class="r">Low</th><th class="r">Overdue</th><th class="r">Fix actions</th></tr></thead><tbody>
   ${A.H.map(h=>`<tr class="click" data-host-row="${esc(h.key)}"><td><b>${esc(hostShort(h))}</b><div class="mute">${esc(h.fqdn&&h.fqdn!==hostShort(h)?h.fqdn:'')}</div></td><td>${esc(h.ip)}</td><td>${esc(h.os)}</td>
-    <td>${h.cred==='no'?'<b style="color:var(--accent)">No</b>':h.cred==='yes'?'Yes':'<span class="mute">?</span>'}</td>
+    <td>${hPill(S.hostInfo.get(h.key))}</td>
     ${[4,3,2,1].map(s=>`<td class="r">${h.c[s]?`<span class="sev s${s}" style="min-width:34px">${h.c[s]}</span>`:'<span class="mute">0</span>'}</td>`).join('')}
     <td class="r">${h.over?`<span class="od">${h.over}</span>`:'<span class="mute">0</span>'}</td><td class="r">${h.groups.size}</td></tr>
     ${S.openHost===h.key?`<tr><td colspan="10" style="background:var(--soft)">${hostBody(h)}</td></tr>`:''}`).join('')}
@@ -705,7 +803,7 @@ function hostBody(h){
   return `<div class="row"><b>${esc(hostName(h))}</b><span class="mute">${esc(h.ip)} · ${esc(h.os||'OS unknown')} · ${h.items.length} findings in ${arr.length} fix actions</span><span class="sp"></span><button data-export-host="${esc(h.key)}">Export host CSV</button><button data-pdf="host" data-host="${esc(h.key)}">Host PDF</button></div>
   <table class="stack"><thead><tr><th>Severity</th><th>Fix action</th><th>Plugins</th><th>Path / installed / fixed</th><th>Do this</th><th>Done</th></tr></thead><tbody>
   ${arr.map(x=>{const r=x.g.rec;const own=x.fs.find(f=>f.pluginId===r.pluginId)||x.fs.find(f=>f.inst)||x.fs[0];
-    return `<tr><td>${sevPill(x.sev)}</td><td><a class="lk" data-goto-fix="${esc(x.id)}">${esc(x.g.title)}</a>${hostDone(x.id,h.key)?' <span class="mute">(done)</span>':''}</td>
+    return `<tr><td>${sevPill(x.sev)}</td><td><a class="lk" data-goto-fix="${esc(x.id)}">${esc(x.g.title)}</a>${hostDone(x.id,h.key)?' <span class="mute">(done)</span>':stPill(hostStat(x.id,h.key))}</td>
     <td>${x.fs.map(f=>`<div title="${esc(f.pluginName)}">${esc(f.pluginId)}${f.port&&f.port!=='0'?` <span class="mute">${esc(f.port)}/${esc(f.protocol)}</span>`:''}</div>`).join('')}</td>
     <td>${own.path?`<div>${esc(own.path)}</div>`:''}${own.inst?`<div class="mute">Installed: ${esc(own.inst)}</div>`:''}${own.fixed?`<div class="mute">Fixed: ${esc(own.fixed)}</div>`:''}</td>
     <td class="pre" style="max-width:420px">${esc((r.solution||'').slice(0,400))}${(r.solution||'').length>400?'…':''}</td><td>${hcb(x.id,h.key,h)}</td></tr>`}).join('')}
@@ -732,8 +830,8 @@ function pluginBody(p){
 }
 
 /* ---------- export ---------- */
-const COLS=['Host','IP','FQDN','OS','Plugin ID','Plugin Name','Fix Action','Severity','CAT','IAVM','CVEs','Port','Path','Installed Version','Fixed Version','Solution','Patch Published','Patch Age (days)','Due Date','Days Until Due','Exploit Available','Status','Comments'];
-const row=f=>{const h=S.hostInfo.get(f.hostKey)||{};return [hostShort(h),h.ip,h.fqdn,h.os,f.pluginId,f.pluginName,f.fix,SEVN[f.sev],f.cat?'CAT '+f.cat:'',f.iavms.join('; '),f.cves.join('; '),f.port&&f.port!=='0'?f.port+'/'+f.protocol:'',f.path,f.inst,f.fixed,f.solution,fmtD(f.patchD),f.age??'',fmtD(f.due),f.dueIn??'',f.exploit?'Yes':'No',isDoneF(f)?'Done':'Open','']};
+const COLS=['Host','IP','FQDN','OS','Plugin ID','Plugin Name','Fix Action','Severity','CAT','IAVM','CVEs','Port','Path','Installed Version','Fixed Version','Solution','Patch Published','Patch Age (days)','Due Date','Days Until Due','Exploit Available','Status','Ticket','POA&M Milestone','Comments'];
+const row=f=>{const h=S.hostInfo.get(f.hostKey)||{};return [hostShort(h),h.ip,h.fqdn,h.os,f.pluginId,f.pluginName,f.fix,SEVN[f.sev],f.cat?'CAT '+f.cat:'',f.iavms.join('; '),f.cves.join('; '),f.port&&f.port!=='0'?f.port+'/'+f.protocol:'',f.path,f.inst,f.fixed,f.solution,fmtD(f.patchD),f.age??'',fmtD(effDue(f)),effDueIn(f)??'',f.exploit?'Yes':'No',STL[fstat(f)],(STAT.get(f.fixId)||{}).ticket||'',(STAT.get(f.fixId)||{}).ms||'',fNote(f)]};
 const csvCell=v=>{v=String(v??'');return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 const toCSV=rows=>rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
 function findingsCSV(list){return toCSV([COLS,...[...list].sort((a,b)=>b.sev-a.sev||a.hostKey.localeCompare(b.hostKey,undefined,{numeric:true})).map(row)])}
@@ -752,6 +850,7 @@ function vExport(){
   return `<h3>Export what you see</h3><p class="mute">Exports respect the current search and severity filters. CSVs open in Excel with Status and Comments columns ready for tracking or POA&amp;M work.</p>
   <div class="two" style="margin-top:8px">
    <div class="card"><b>Fix plan</b><p class="mute">One row per fix action, with the recommended solution and host list. Good for tasking.</p><div class="row"><button class="pri" data-dl="plan">Download CSV</button><button data-cp="plan">Copy CSV</button></div></div>
+   <div class="card"><b>eMASS POA&amp;M</b><p class="mute">One row per open fix action, in eMASS POA&amp;M template column order (Control Vulnerability Description through Resulting Residual Risk). It skips Done and False positive, and lists only remaining devices. Set Office/Org and Controls on the Settings tab. Paste into your eMASS template and check against your program's version.</p><div class="row"><button class="pri" data-dl="poam">Download CSV</button><button data-cp="poam">Copy CSV</button></div></div>
    <div class="card"><b>Findings worksheet</b><p class="mute">One row per host and plugin, with path and installed/fixed version pulled from plugin output. ${S.agg.list.length.toLocaleString()} rows.</p><div class="row"><button class="pri" data-dl="find">Download CSV</button><button data-cp="find">Copy CSV</button></div></div>
   </div>
   <h3 style="margin-top:18px">PDF reports</h3><p class="mute">These open the print dialog. Choose <b>Save as PDF</b> (or Microsoft Print to PDF) as the printer. Set the system name, preparer and marking on the Remediated tab.</p>
@@ -769,7 +868,15 @@ function progress(){
   const dg=A.G.filter(g=>DONE.has(g.id)).sort((a,b)=>String(DONE.get(b.id).at||'').localeCompare(String(DONE.get(a.id).at||'')));
   const og=A.G.filter(g=>!DONE.has(g.id));
   const pg=og.map(g=>{const hs=[...g.hosts];const d=hs.filter(k=>HD.has(hk(g.id,k)));if(!d.length)return null;const last=d.map(k=>HD.get(hk(g.id,k)).at||'').sort().pop();return {g,d:d.length,t:hs.length,last}}).filter(Boolean).sort((a,b)=>String(b.last).localeCompare(String(a.last)));
-  return {A,pg,sevT,sevD,catT,catD,fD,fT:A.list.length,hosts,dg,og,clean:hosts.filter(x=>x.o===0).length,overG:og.filter(g=>g.dueIn!=null&&g.dueIn<0).length};
+  const stc={open:0,vendor:0,poam:0,ra:0,fp:0,done:0};for(const f of A.list)stc[fstat(f)]++;
+  const exc=[];
+  for(const g of A.G){
+    const fs=fixStat(g.id),st=STAT.get(g.id)||{};
+    if(['vendor','poam','ra','fp'].includes(fs))exc.push({g,scope:'All hosts',status:fs,ticket:st.ticket||'',ms:st.ms||'',note:st.note||'',hosts:[...g.hosts].filter(k=>!hostDone(g.id,k)&&!(HST.get(hk(g.id,k))||{}).status)});
+    for(const k of g.hosts){const h=HST.get(hk(g.id,k));if(h&&h.status&&h.status!=='open'&&!hostDone(g.id,k))exc.push({g,scope:hostShort(S.hostInfo.get(k)||{key:k}),status:h.status,ticket:st.ticket||'',ms:h.status==='poam'?st.ms||'':'',note:h.note||'',hosts:[k]})}
+  }
+  const closed=stc.done+stc.fp+stc.ra;
+  return {A,stc,exc,closed,pg,sevT,sevD,catT,catD,fD,fT:A.list.length,hosts,dg,og,clean:hosts.filter(x=>x.o===0).length,overG:og.filter(g=>g.dueIn!=null&&g.dueIn<0).length};
 }
 function vRem(){
   const R=progress();
@@ -781,8 +888,8 @@ function vRem(){
     <label class="fld">Prepared by<input id="mBy" value="${esc(META.by)}"></label>
     <label class="fld">Marking (top and bottom of PDF)<input id="mMark" value="${esc(META.mark)}" placeholder="e.g. CUI"></label></div>
   <div class="prog"><div class="pn">${p}%</div><div style="flex:1 1 300px"><div><b>${R.fD.toLocaleString()} of ${R.fT.toLocaleString()} findings remediated</b> <span class="mute">· ${R.dg.length} of ${R.A.G.length} fix actions done</span></div><div class="pbar"><div style="width:${p}%"></div></div></div></div>
-  <div class="cards">${[4,3,2,1,0].filter(s=>R.sevT[s]).map(s=>card(`${R.sevD[s]}/${R.sevT[s]}`,SEVN[s]+' remediated')).join('')}${card(`${R.catD}/${R.catT}`,'CAT I remediated')}${card(`${R.clean}/${R.hosts.length}`,'Hosts fully remediated')}${card(R.overG,'Open fix actions overdue')}${S.base.size?card(compare().fixed.length,'Confirmed fixed by rescan'):''}</div>
-  <div class="row" style="margin-top:14px"><button class="pri" data-pdf="progress">Progress report PDF</button><button data-dl="rem">Download remediated CSV</button><button data-cp="rem">Copy remediated CSV</button>
+  <div class="cards">${[4,3,2,1,0].filter(s=>R.sevT[s]).map(s=>card(`${R.sevD[s]}/${R.sevT[s]}`,SEVN[s]+' remediated')).join('')}${card(`${R.catD}/${R.catT}`,'CAT I remediated')}${card(`${R.clean}/${R.hosts.length}`,'Hosts fully remediated')}${card(R.overG,'Open fix actions overdue')}${card(`${pct(R.closed,R.fT)}%`,'Closed (done, false positive, risk accepted)')}${['vendor','poam','ra','fp'].filter(k=>R.stc[k]).map(k=>card(R.stc[k],STL[k]+' findings')).join('')}${S.base.size?card(compare().fixed.length,'Confirmed fixed by rescan'):''}</div>
+  <div class="row" style="margin-top:14px"><button class="pri" data-pdf="progress">Progress report PDF</button><button data-dl="poam">eMASS POA&amp;M CSV</button><button data-dl="rem">Download remediated CSV</button><button data-cp="rem">Copy remediated CSV</button>
     <span class="mute">Search and severity filters apply here. "Hide done" does not.</span></div>
   <div class="two">
    <div><h3>Remediated fix actions (${R.dg.length})</h3>
@@ -792,12 +899,38 @@ function vRem(){
    </div>
    ${R.pg.length?`<div style="grid-column:1/-1"><h3>In progress, some hosts done (${R.pg.length})</h3><div class="scroll"><table class="stack"><thead><tr><th>Last update</th><th>Fix action</th><th>Severity</th><th class="r">Hosts done</th><th>Progress</th></tr></thead><tbody>
     ${R.pg.map(x=>{const q=pct(x.d,x.t);return `<tr><td style="white-space:nowrap">${esc(fmtDT(x.last))}</td><td><a class="lk" data-goto-fix="${esc(x.g.id)}">${esc(x.g.title)}</a></td><td>${sevPill(x.g.sev)}</td><td class="r">${x.d} / ${x.t}</td><td><div style="display:flex;gap:6px;align-items:center"><div class="mini" style="flex:1"><div style="width:${q}%"></div></div><span class="mute">${q}%</span></div></td></tr>`}).join('')}</tbody></table></div></div>`:''}
+   ${R.exc.length?`<div style="grid-column:1/-1"><h3>Exceptions and tracked items (${R.exc.length})</h3><div class="scroll"><table class="stack"><thead><tr><th>Status</th><th>Fix action</th><th>Applies to</th><th>Ticket / CR</th><th>Milestone</th><th>Note</th></tr></thead><tbody>
+    ${R.exc.map(x=>`<tr><td>${stPill(x.status)}</td><td><a class="lk" data-goto-fix="${esc(x.g.id)}">${esc(x.g.title)}</a> ${sevPill(x.g.sev)}</td><td>${esc(x.scope)}${x.scope==='All hosts'?` <span class="mute">(${x.hosts.length})</span>`:''}</td><td>${esc(x.ticket)}</td><td style="white-space:nowrap">${esc(x.ms)}</td><td class="pre">${esc(x.note)}</td></tr>`).join('')}</tbody></table></div></div>`:''}
    <div><h3>Progress by host</h3>
     <div class="scroll"><table class="stack"><thead><tr><th>Host</th><th>IP</th><th class="r">Done</th><th class="r">Open</th><th>Progress</th></tr></thead><tbody>
     ${R.hosts.map(x=>{const q=pct(x.d,x.t);return `<tr><td><a class="lk" data-goto-host="${esc(x.h.key)}">${esc(hostShort(x.h))}</a></td><td>${esc(x.h.ip)}</td><td class="r">${x.d}</td><td class="r">${x.o}</td><td><div style="display:flex;gap:6px;align-items:center"><div class="mini" style="flex:1"><div style="width:${q}%"></div></div><span class="mute">${q}%</span></div></td></tr>`}).join('')}
     </tbody></table></div>
    </div>
   </div>`;
+}
+const EMSEV=['Very Low','Low','Moderate','High','Very High'];
+function poamCSV(){
+  const R=progress();const hn=k=>{const h=S.hostInfo.get(k)||{key:k};return hostShort(h)+(h.ip&&h.ip!==hostShort(h)?' ('+h.ip+')':'')};
+  const head=['Control Vulnerability Description','Controls / APs','Security Checks','POA&M Status','POA&M Scheduled Completion Date','POA&M Requested Risk Accepted Expiration Date','POA&M Completion Date','Milestone ID','Milestone Description','Milestone Status','Milestone Status Comments','Milestone Scheduled Completion Date','Milestone Completion Date','Identification Source','Identification Source Details','Office/Org','Resources Required','Comments','Raw Severity','Devices Affected','Mitigations (in-house and in conjunction with the Navy CSSP)','Predisposing Conditions','Severity','Relevance of Threat','Threat Description','Likelihood','Impact','Impact Description','Residual Risk Level','Recommendations','Resulting Residual Risk after Proposed Mitigations'];
+  const rows=[];
+  for(const g of R.A.G){
+    const fs=fixStat(g.id);if(fs==='done'||fs==='fp')continue;
+    const hosts=[...g.hosts].filter(k=>!['done','fp'].includes(hostStat(g.id,k)));if(!hosts.length)continue;
+    const st=STAT.get(g.id)||{},r=g.rec;
+    const due=st.ms||(g.due?fmtD(g.due):'');
+    const syn=(r.synopsis||'').replace(/\s+/g,' ').trim();
+    const sol=(r.solution||'').split('\n').map(x=>x.trim()).filter(Boolean)[0]||'Apply vendor fix';
+    rows.push([
+      `${g.title}: ${syn||r.pluginName}`.slice(0,2000),META.ctrl||'',
+      [...g.plugins.keys()].join(', '),
+      fs==='ra'?'Risk Accepted':'Ongoing',due,'','',
+      '1',`${sol} on ${hosts.length} affected device(s).`,'Pending','',due,'',
+      'ACAS',`Nessus plugin(s) ${[...g.plugins.keys()].join(', ')}${g.iav.size?'; '+[...g.iav].join(', '):''}; scan(s): ${selFiles().map(f=>f.name).join(', ')}`,
+      META.org||'','',[st.ticket&&('Ticket/CR: '+st.ticket),st.note,fs==='vendor'?'Waiting on vendor fix.':''].filter(Boolean).join(' '),
+      EMSEV[g.sev],hosts.map(hn).join('\n'),'','',EMSEV[g.sev],'','','','','','','',''
+    ]);
+  }
+  return toCSV([head,...rows]);
 }
 function remCSV(){const R=progress();const hn=k=>hostShort(S.hostInfo.get(k)||{key:k});return toCSV([['Status','Marked Done','Fix Action','Max Severity','CAT','Hosts','Findings','Plugins','IAVM','Host List'],
   ...R.pg.map(x=>['Partial: '+x.d+' of '+x.t+' hosts',fmtDT(x.last),x.g.title,SEVN[x.g.sev],x.g.rec.cat?'CAT '+x.g.rec.cat:'',x.g.hosts.size,x.g.items.length,[...x.g.plugins.keys()].join('; '),[...x.g.iav].join('; '),'Done: '+[...x.g.hosts].filter(k=>HD.has(hk(x.g.id,k))).map(hn).join('; ')]),
@@ -813,8 +946,9 @@ function compare(){
   const p=passFn(true,true);
   const curHosts=new Set();for(const f of S.all.values())curHosts.add(f.hostKey);
   const curFix=new Set();for(const f of S.all.values())curFix.add(f.fixId);
-  const fixed=[],notRe=[],newF=[],still=[];
-  for(const b of S.base.values()){if(!p(b)||S.all.has(b.key))continue;(curHosts.has(b.hostKey)?fixed:notRe).push(b)}
+  const fixed=[],notRe=[],newF=[],still=[],unconf=[];
+  const badH=k=>{const h=S.hostInfo.get(k);return !!(h&&h.health&&h.health.lvl==='fail')};
+  for(const b of S.base.values()){if(!p(b)||S.all.has(b.key))continue;(curHosts.has(b.hostKey)?(badH(b.hostKey)?unconf:fixed):notRe).push(b)}
   for(const f of S.all.values()){if(!p(f))continue;(S.base.has(f.key)?still:newF).push(f)}
   const baseIn=[...S.base.values()].filter(p);
   const sevB=[0,0,0,0,0],sevC=[0,0,0,0,0],sevF=[0,0,0,0,0],sevN=[0,0,0,0,0];
@@ -825,7 +959,7 @@ function compare(){
   const notReHosts=new Set(notRe.map(f=>f.hostKey));
   const baseHosts=new Set();for(const b of S.base.values())baseHosts.add(b.hostKey);
   const newHosts=[...curHosts].filter(k=>!baseHosts.has(k));
-  return {fixed,notRe,newF,still,fixedG,newG:groupList(newF),stillG:groupList(still),verifiable,doneStill,notReHosts,newHosts,sevB,sevC,sevF,sevN};
+  return {unconf,unconfG:groupList(unconf),unconfHosts:new Set(unconf.map(f=>f.hostKey)),fixed,notRe,newF,still,fixedG,newG:groupList(newF),stillG:groupList(still),verifiable,doneStill,notReHosts,newHosts,sevB,sevC,sevF,sevN};
 }
 const hostNames=g=>{const a=[...g.hosts].map(k=>hostShort(S.hostInfo.get(k)||{key:k})).sort((x,y)=>x.localeCompare(y,undefined,{numeric:true}));return a.length>8?a.slice(0,8).join(', ')+` +${a.length-8} more`:a.join(', ')};
 function cmpTable(gs,empty){
@@ -845,13 +979,15 @@ function vCompare(){
   const card=(n,l)=>`<div class="card"><div class="n">${Number(n).toLocaleString()}</div><div class="l">${l}</div></div>`;
   return `<div class="row"><span class="mute">Baseline: ${esc(S.baseFiles.join('; '))}<br>Current: ${esc(S.files.join('; '))}</span><span class="sp"></span>
     <button data-act="loadBase">Add baseline file</button><button data-act="clearBase">Clear baseline</button></div>
-  <div class="cards">${card(C.fixed.length,'Findings fixed (confirmed)')}${card(C.fixedG.length,'Fix actions with fixes')}${card(C.newF.length,'New findings')}${card(C.still.length,'Still open')}${card(C.notReHosts.size,'Hosts not rescanned')}${card(C.newHosts.length,'New hosts')}</div>
+  <div class="cards">${card(C.fixed.length,'Findings fixed (confirmed)')}${card(C.fixedG.length,'Fix actions with fixes')}${card(C.newF.length,'New findings')}${card(C.still.length,'Still open')}${card(C.notReHosts.size,'Hosts not rescanned')}${C.unconf.length?card(C.unconf.length,'Gone but unconfirmed (login problem)'):''}${card(C.newHosts.length,'New hosts')}</div>
   <div class="scroll" style="margin-top:12px"><table><thead><tr><th>Severity</th><th class="r">Baseline</th><th class="r">Current</th><th class="r">Fixed</th><th class="r">New</th><th class="r">Net change</th></tr></thead><tbody>
   ${[4,3,2,1,0].filter(s=>C.sevB[s]||C.sevC[s]).map(s=>{const d=C.sevC[s]-C.sevB[s];return `<tr><td>${sevPill(s)}</td><td class="r">${C.sevB[s]}</td><td class="r">${C.sevC[s]}</td><td class="r">${C.sevF[s]}</td><td class="r">${C.sevN[s]}</td><td class="r"><b style="color:${d>0?'var(--accent)':d<0?'#1f9d55':'inherit'}">${d>0?'+':''}${d}</b></td></tr>`}).join('')}
   </tbody></table></div>
   ${C.doneStill.length?`<div class="warn"><b>${C.doneStill.length} fix action(s) marked Done are still detected in the current scan.</b> The fix may not have applied everywhere, or the scan ran before it went in: ${C.doneStill.map(g=>esc(g.title)+' ('+g.hosts.size+' host'+(g.hosts.size>1?'s':'')+')').join('; ')}</div>`:''}
   ${C.verifiable.filter(g=>!DONE.has(g.id)).length?`<div class="ok"><b>${C.verifiable.filter(g=>!DONE.has(g.id)).length} fix action(s) are fully cleared by the rescan but not marked Done.</b> <button data-act="markVerified">Mark them Done</button></div>`:''}
   <div class="row"><button class="pri" data-pdf="compare">Comparison report PDF</button><button data-dl="cmp">Download comparison CSV</button><button data-cp="cmp">Copy comparison CSV</button></div>
+  ${C.unconf.length?`<div class="warn"><b>${C.unconf.length} finding(s) on ${C.unconfHosts.size} host(s) disappeared, but those hosts had login problems in the current scan.</b> They are not counted as fixed. Fix the scan credentials and rescan to confirm. <a class="lk" data-gotab="health">Open Scan health</a></div>
+  <details class="sec"><summary>Gone but unconfirmed, login problem (${C.unconfG.length} fix actions, ${C.unconf.length} findings)</summary>${cmpTable(C.unconfG,'')}</details>`:''}
   <details class="sec" open><summary>Fixed, confirmed by rescan (${C.fixedG.length} fix actions, ${C.fixed.length} findings)</summary>${cmpTable(C.fixedG,'Nothing from the baseline is gone yet.')}</details>
   <details class="sec" open><summary>New since baseline (${C.newG.length} fix actions, ${C.newF.length} findings)</summary>${cmpTable(C.newG,'No new findings.')}</details>
   <details class="sec"><summary>Still open (${C.stillG.length} fix actions, ${C.still.length} findings)</summary>${cmpTable(C.stillG,'Nothing carried over.')}</details>
@@ -861,7 +997,7 @@ function vCompare(){
 function cmpCSV(){
   const C=compare();
   const tag=(t,l)=>l.map(f=>[t,...row(f)]);
-  return toCSV([['Change',...COLS],...tag('Fixed (confirmed)',C.fixed),...tag('New',C.newF),...tag('Still open',C.still),...tag('Not rescanned',C.notRe)]);
+  return toCSV([['Change',...COLS],...tag('Fixed (confirmed)',C.fixed),...tag('New',C.newF),...tag('Still open',C.still),...tag('Not rescanned',C.notRe),...tag('Unconfirmed (login problem)',C.unconf)]);
 }
 function rptCompare(){
   const C=compare();
@@ -871,11 +1007,12 @@ function rptCompare(){
   <table><thead><tr><th>Severity</th><th>Baseline</th><th>Current</th><th>Fixed</th><th>New</th><th>Net change</th></tr></thead><tbody>
   ${[4,3,2,1,0].filter(s=>C.sevB[s]||C.sevC[s]).map(s=>{const d=C.sevC[s]-C.sevB[s];return `<tr><td>${sevCell(s)}</td><td>${C.sevB[s]}</td><td>${C.sevC[s]}</td><td>${C.sevF[s]}</td><td>${C.sevN[s]}</td><td>${d>0?'+':''}${d}</td></tr>`}).join('')}</tbody></table>
   ${C.doneStill.length?`<h2>Marked done but still detected (${C.doneStill.length})</h2>${t(C.doneStill,'')}`:''}
+  ${C.unconf.length?`<h2>Gone but unconfirmed, login problem (${C.unconfG.length})</h2><p>These hosts had login problems in the current scan, so these findings are not counted as fixed.</p>${t(C.unconfG,'')}`:''}
   <h2>Fixed, confirmed by rescan (${C.fixedG.length})</h2>${t(C.fixedG,'None.')}
   <h2>New since baseline (${C.newG.length})</h2>${t(C.newG,'None.')}
   <h2>Still open (${C.stillG.length})</h2>${t(C.stillG,'None.')}
   ${C.notReHosts.size?`<h2>Not rescanned (${C.notReHosts.size})</h2><p>${[...C.notReHosts].map(k=>esc(hostShort(S.hostInfo.get(k)||{key:k}))).join(', ')}</p>`:''}
-  <p class="note">Findings are matched by host, plugin, port and protocol. A finding counts as fixed only if its host appears in the current scan.</p>`;
+  <p class="note">Findings are matched by host, plugin, port and protocol. A finding counts as fixed only if its host appears in the current scan with a working login.</p>`;
 }
 
 /* ---------- settings ---------- */
@@ -889,10 +1026,13 @@ function vSettings(){
    <label class="fld" style="grid-column:1/-1;max-width:380px">Count days from<select id="slaBasis">${Object.entries(BASIS).map(([k,v])=>`<option value="${k}" ${SLA.basis===k?'selected':''}>${v}</option>`).join('')}</select></label>
   </div>
   <p class="mute">.nessus files have no first-discovered date, so those findings fall back to the patch publication date. A value of 0 means no due date for that severity.</p>
+  <h3 style="margin-top:22px">eMASS POA&amp;M export</h3>
+  <p class="mute">Filled into every row of the eMASS POA&amp;M CSV.</p>
+  <div class="sla"><label class="fld">Office/Org<input id="mOrg" value="${esc(META.org||'')}" placeholder="e.g. J6 / SIL"></label><label class="fld">Controls / APs<input id="mCtrl" value="${esc(META.ctrl??'SI-2')}"></label></div>
   <h3 style="margin-top:22px">Session file</h3>
-  <p class="mute">Saves your Done marks with their dates, report details and due-date settings to a small .json file, so you can keep them, move them to another machine or hand them to a teammate. It holds no scan data. Opening a session merges its Done marks with the ones already in this browser.</p>
+  <p class="mute">Saves your Done marks, statuses, notes, report details and due-date settings to a small .json file, so you can keep them, move them to another machine or hand them to a teammate. It holds no scan data. Opening a session merges its Done marks with the ones already in this browser.</p>
   <div class="row"><button class="pri" data-act="saveSess">Save session file</button><button data-act="copySess">Copy session JSON</button><button data-act="openSess">Open session file</button></div>
-  <p class="mute">You can also drop a session .json onto the page with your scans. Done marks in this browser: ${DONE.size} fix actions, ${HD.size} host-level.</p>`;
+  <p class="mute">You can also drop a session .json onto the page with your scans. Saved in this browser: ${DONE.size} fix actions done, ${HD.size} host checks, ${STAT.size} fix statuses or notes, ${HST.size} host statuses or notes.</p>`;
 }
 
 /* ---------- PDF (print) reports ---------- */
@@ -911,7 +1051,7 @@ function rptProgress(){
   const R=progress();const p=pct(R.fD,R.fT);
   return rptHead('Vulnerability Remediation Progress')+`
   <h2>Summary</h2>
-  <p><b>${p}% of findings remediated</b> (${R.fD.toLocaleString()} of ${R.fT.toLocaleString()}). ${R.dg.length} of ${R.A.G.length} fix actions complete. ${R.clean} of ${R.hosts.length} hosts fully remediated. CAT I: ${R.catD} of ${R.catT} remediated. <b>${R.overG} open fix action(s) overdue</b> (due-date rule: ${esc(slaDesc())}).</p>${S.base.size?(()=>{const c=compare();return `<p><b>Confirmed by rescan:</b> ${c.fixed.length} finding(s) fixed and ${c.newF.length} new since the baseline scan (${esc(S.baseFiles.join('; '))}).${c.doneStill.length?` ${c.doneStill.length} fix action(s) marked done are still detected.`:''}</p>`})():''}
+  <p><b>${p}% of findings remediated</b> (${R.fD.toLocaleString()} of ${R.fT.toLocaleString()}). ${R.dg.length} of ${R.A.G.length} fix actions complete. ${R.clean} of ${R.hosts.length} hosts fully remediated. CAT I: ${R.catD} of ${R.catT} remediated. Closed findings, counting false positives and risk acceptances: ${R.closed} (${pct(R.closed,R.fT)}%).${['vendor','poam','ra','fp'].filter(k=>R.stc[k]).map(k=>' '+STL[k]+': '+R.stc[k]+'.').join('')} <b>${R.overG} open fix action(s) overdue</b> (due-date rule: ${esc(slaDesc())}).</p>${S.base.size?(()=>{const c=compare();return `<p><b>Confirmed by rescan:</b> ${c.fixed.length} finding(s) fixed and ${c.newF.length} new since the baseline scan (${esc(S.baseFiles.join('; '))}).${c.doneStill.length?` ${c.doneStill.length} fix action(s) marked done are still detected.`:''}</p>`})():''}
   <table><thead><tr><th>Severity</th><th>Total</th><th>Remediated</th><th>Open</th><th>% Complete</th></tr></thead><tbody>
   ${[4,3,2,1,0].filter(s=>R.sevT[s]).map(s=>`<tr><td>${sevCell(s)}</td><td>${R.sevT[s]}</td><td>${R.sevD[s]}</td><td>${R.sevT[s]-R.sevD[s]}</td><td>${pct(R.sevD[s],R.sevT[s])}%</td></tr>`).join('')}
   <tr><td><b>Total</b></td><td><b>${R.fT}</b></td><td><b>${R.fD}</b></td><td><b>${R.fT-R.fD}</b></td><td><b>${p}%</b></td></tr></tbody></table>
@@ -919,13 +1059,14 @@ function rptProgress(){
   ${R.dg.length?`<table><thead><tr><th>Marked done</th><th>Fix action</th><th>Severity</th><th>CAT</th><th>Hosts</th><th>Findings</th><th>IAVM</th></tr></thead><tbody>
   ${R.dg.map(g=>`<tr><td>${esc(fmtDT(DONE.get(g.id).at))}</td><td>${esc(g.title)}</td><td>${sevCell(g.sev)}</td><td>${g.rec.cat?'CAT '+g.rec.cat:''}</td><td>${g.hosts.size}</td><td>${g.items.length}</td><td>${esc([...g.iav].join(', '))}</td></tr>`).join('')}</tbody></table>`:'<p>None marked done yet.</p>'}
   ${R.pg.length?`<h2>In progress, some hosts done (${R.pg.length})</h2><table><thead><tr><th>Last update</th><th>Fix action</th><th>Severity</th><th>Hosts done</th><th>Hosts remaining</th></tr></thead><tbody>${R.pg.map(x=>`<tr><td>${esc(fmtDT(x.last))}</td><td>${esc(x.g.title)}</td><td>${sevCell(x.g.sev)}</td><td>${x.d} of ${x.t}</td><td>${esc([...x.g.hosts].filter(k=>!HD.has(hk(x.g.id,k))).map(k=>hostShort(S.hostInfo.get(k)||{key:k})).join(', '))}</td></tr>`).join('')}</tbody></table>`:''}
+  ${R.exc.length?`<h2>Exceptions and tracked items (${R.exc.length})</h2><table><thead><tr><th>Status</th><th>Fix action</th><th>Severity</th><th>Applies to</th><th>Ticket / CR</th><th>Milestone</th><th>Note</th></tr></thead><tbody>${R.exc.map(x=>`<tr><td>${esc(STL[x.status])}</td><td>${esc(x.g.title)}</td><td>${sevCell(x.g.sev)}</td><td>${esc(x.scope==='All hosts'?'All hosts ('+x.hosts.length+')':x.scope)}</td><td>${esc(x.ticket)}</td><td>${esc(x.ms)}</td><td>${esc(x.note)}</td></tr>`).join('')}</tbody></table>`:''}
   <h2>Open fix actions (${R.og.length})</h2>
-  ${R.og.length?`<table><thead><tr><th>Severity</th><th>Fix action</th><th>CAT</th><th>Hosts</th><th>Findings</th><th>Due</th><th>Exploit</th><th>IAVM</th></tr></thead><tbody>
-  ${R.og.map(g=>`<tr><td>${sevCell(g.sev)}</td><td>${esc(g.title)}</td><td>${g.rec.cat?'CAT '+g.rec.cat:''}</td><td>${g.hosts.size}</td><td>${g.items.length}</td><td>${g.due?fmtD(g.due)+' '+dueBadge(g.dueIn,false):''}</td><td>${g.exploit?'Yes':''}</td><td>${esc([...g.iav].join(', '))}</td></tr>`).join('')}</tbody></table>`:'<p>No open fix actions.</p>'}
+  ${R.og.length?`<table><thead><tr><th>Severity</th><th>Fix action</th><th>Status</th><th>CAT</th><th>Hosts</th><th>Findings</th><th>Due</th><th>Exploit</th><th>IAVM</th></tr></thead><tbody>
+  ${R.og.map(g=>`<tr><td>${sevCell(g.sev)}</td><td>${esc(g.title)}</td><td>${esc(STL[fixStat(g.id)])}</td><td>${g.rec.cat?'CAT '+g.rec.cat:''}</td><td>${g.hosts.size}</td><td>${g.items.length}</td><td>${g.due?fmtD(g.due)+' '+dueBadge(g.dueIn,false):''}</td><td>${g.exploit?'Yes':''}</td><td>${esc([...g.iav].join(', '))}</td></tr>`).join('')}</tbody></table>`:'<p>No open fix actions.</p>'}
   <h2>Status by host</h2>
   <table><thead><tr><th>Host</th><th>IP</th><th>OS</th><th>Total</th><th>Remediated</th><th>Open</th><th>% Complete</th></tr></thead><tbody>
   ${R.hosts.map(x=>`<tr><td>${esc(hostShort(x.h))}</td><td>${esc(x.h.ip)}</td><td>${esc(x.h.os)}</td><td>${x.t}</td><td>${x.d}</td><td>${x.o}</td><td>${pct(x.d,x.t)}%</td></tr>`).join('')}</tbody></table>
-  <p class="note">Remediated status shows fixes the engineer marked done in ACAS Report Reader${S.base.size?'. Rescan-confirmed counts come from comparing against the baseline scan':'. Confirm closure with the next ACAS scan'}.</p>`;
+  ${(()=>{const b=healthHosts().filter(h=>h.health.lvl==='fail');return b.length?`<p><b>Scan health:</b> ${b.length} host(s) had login problems in the scan, so their results may be incomplete: ${esc(b.map(h=>hostShort(h)).join(', '))}.</p>`:''})()}<p class="note">Remediated status shows fixes the engineer marked done in ACAS Report Reader${S.base.size?'. Rescan-confirmed counts come from comparing against the baseline scan':'. Confirm closure with the next ACAS scan'}.</p>`;
 }
 function rptPlan(){
   const R=progress();
@@ -939,13 +1080,143 @@ function rptPlan(){
     <table><thead><tr><th>Host</th><th>IP</th><th>Path</th><th>Installed</th><th>Fixed</th></tr></thead><tbody>
     ${rows.map(f=>{const h=S.hostInfo.get(f.hostKey)||{};return `<tr><td>${esc(hostShort(h))}</td><td>${esc(h.ip)}</td><td>${esc(f.path)}</td><td>${esc(f.inst)}</td><td>${esc(f.fixed)}</td></tr>`}).join('')}</tbody></table>`}).join('');
 }
-function rptHost(h){
+function rptHost(h,batch){
   const gs=new Map();for(const f of h.items){if(!gs.has(f.fixId))gs.set(f.fixId,[]);gs.get(f.fixId).push(f)}
   const arr=[...gs.entries()].map(([id,fs])=>({id,fs,sev:Math.max(...fs.map(f=>f.sev)),g:S.agg.groups.get(id)})).sort((a,b)=>b.sev-a.sev);
-  return rptHead('Host Remediation Worksheet: '+hostName(h))+`<p>${esc(h.ip)} · ${esc(h.os||'OS unknown')} · credentialed scan: ${esc(h.cred||'unknown')} · ${h.items.length} findings in ${arr.length} fix actions</p>
+  return (batch?`<h2 class="hh">${esc(hostName(h))}</h2>`:rptHead('Host Remediation Worksheet: '+hostName(h)))+`<p>${esc(h.ip)} · ${esc(h.os||'OS unknown')} · credentialed scan: ${esc(h.cred||'unknown')} · ${h.items.length} findings in ${arr.length} fix actions</p>
   <table><thead><tr><th>Severity</th><th>Fix action</th><th>Plugins</th><th>Path / installed / fixed</th><th>Action</th><th>Status</th></tr></thead><tbody>
   ${arr.map(x=>{const r=x.g.rec;const o=x.fs.find(f=>f.pluginId===r.pluginId)||x.fs.find(f=>f.inst)||x.fs[0];
-    return `<tr><td>${sevCell(x.sev)}</td><td>${esc(x.g.title)}</td><td>${esc(x.fs.map(f=>f.pluginId).join(', '))}</td><td>${esc([o.path,o.inst&&'Installed: '+o.inst,o.fixed&&'Fixed: '+o.fixed].filter(Boolean).join('\n')).replace(/\n/g,'<br>')}</td><td>${esc(r.solution||'')}</td><td>${hostDone(x.id,h.key)?'Done':'Open'}</td></tr>`}).join('')}</tbody></table>`;
+    return `<tr><td>${sevCell(x.sev)}</td><td>${esc(x.g.title)}</td><td>${esc(x.fs.map(f=>f.pluginId).join(', '))}</td><td>${esc([o.path,o.inst&&'Installed: '+o.inst,o.fixed&&'Fixed: '+o.fixed].filter(Boolean).join('\n')).replace(/\n/g,'<br>')}</td><td>${esc(r.solution||'')}</td><td>${STL[hostStat(x.id,h.key)]}</td></tr>`}).join('')}</tbody></table>`;
+}
+/* ---------- Reports tab ---------- */
+function rptExec(){
+  const R=progress();const A=R.A;const open=A.list.filter(f=>!isClosedF(f));
+  const oc=[0,0,0,0,0];open.forEach(f=>oc[f.sev]++);
+  const over=open.filter(isOver);const catIo=open.filter(f=>f.cat==='I').length;const expo=open.filter(f=>f.exploit).length;
+  const hp=healthHosts().filter(h=>h.health.lvl==='fail');
+  const kpi=(n,l)=>`<td><div class="kn">${n}</div><div class="kl">${l}</div></td>`;
+  const top=R.og.filter(g=>g.items.some(f=>!isClosedF(f))).slice(0,6);
+  const odG=R.og.filter(g=>g.dueIn!=null&&g.dueIn<0).sort((a,b)=>a.dueIn-b.dueIn).slice(0,5);
+  const C=S.base.size?compare():null;
+  return rptHead('Vulnerability Executive Summary')+`
+  <table class="kpi"><tr>${kpi(R.A.hosts.size,'Hosts')}${kpi(open.length,'Open findings')}${kpi(catIo,'CAT I open')}${kpi(over.length,'Overdue')}${kpi(pct(R.closed,R.fT)+'%','Closed')}${kpi(expo,'Open with exploit')}</tr></table>
+  <h2>Where things stand</h2>
+  <p>${R.fD.toLocaleString()} of ${R.fT.toLocaleString()} findings remediated (${pct(R.fD,R.fT)}%). ${R.dg.length} of ${A.G.length} fix actions complete, ${R.pg.length} in progress. ${R.clean} of ${R.hosts.length} hosts fully remediated.${R.overG?` <b>${R.overG} open fix action(s) are past due.</b>`:''}${hp.length?` <b>${hp.length} host(s) had scan login problems</b>, so their results may be incomplete.`:''}</p>
+  <table><thead><tr><th>Severity</th><th>Total</th><th>Remediated</th><th>Open</th><th>Overdue</th></tr></thead><tbody>
+  ${[4,3,2,1].filter(x=>R.sevT[x]).map(x=>`<tr><td>${sevCell(x)}</td><td>${R.sevT[x]}</td><td>${R.sevD[x]}</td><td>${oc[x]}</td><td>${over.filter(f=>f.sev===x).length}</td></tr>`).join('')}</tbody></table>
+  ${C?`<h2>Since the last scan</h2><p>${C.fixed.length} finding(s) confirmed fixed, ${C.newF.length} new, ${C.still.length} still open.${C.unconf.length?` ${C.unconf.length} disappeared on hosts with login problems and are not counted.`:''} Net change: ${(()=>{const d=C.sevC.reduce((a,b)=>a+b,0)-C.sevB.reduce((a,b)=>a+b,0);return (d>0?'+':'')+d})()} findings.</p>`:''}
+  <h2>Top open fix actions</h2>
+  <table><thead><tr><th>Severity</th><th>Fix action</th><th>Status</th><th>Hosts</th><th>Findings</th><th>Due</th></tr></thead><tbody>
+  ${top.map(g=>`<tr><td>${sevCell(g.sev)}</td><td>${esc(g.title)}</td><td>${esc(STL[fixStat(g.id)])}</td><td>${g.hosts.size}</td><td>${g.items.length}</td><td>${g.due?fmtD(g.due)+' '+dueBadge(g.dueIn,false):''}</td></tr>`).join('')||'<tr><td colspan="6">No open fix actions.</td></tr>'}</tbody></table>
+  ${odG.length?`<h2>Most overdue</h2><table><thead><tr><th>Fix action</th><th>Severity</th><th>Hosts</th><th>Days overdue</th></tr></thead><tbody>${odG.map(g=>`<tr><td>${esc(g.title)}</td><td>${sevCell(g.sev)}</td><td>${g.hosts.size}</td><td>${-g.dueIn}</td></tr>`).join('')}</tbody></table>`:''}
+  ${R.exc.length?`<h2>Exceptions</h2><p>${['poam','vendor','ra','fp'].map(k=>[k,R.exc.filter(x=>x.status===k).length]).filter(x=>x[1]).map(([k,n])=>`${STL[k]}: ${n}`).join(' · ')}. See the Exceptions report for details.</p>`:''}`;
+}
+function fileStats(items){
+  const p=passFn(true,true);const it=items.filter(p);
+  const sev=[0,0,0,0,0],hosts=new Set();let cat1=0,open=0,closed=0,over=0,exp=0;
+  for(const f of it){sev[f.sev]++;hosts.add(f.hostKey);if(f.cat==='I')cat1++;if(isClosedF(f))closed++;else{open++;if(f.exploit)exp++}if(isOver(f))over++}
+  const allHosts=new Set(items.map(f=>f.hostKey));
+  const bad=[...allHosts].filter(k=>{const h=S.hostInfo.get(k);return h&&h.health&&h.health.lvl==='fail'}).length;
+  return {n:it.length,sev,hosts:allHosts.size,cat1,open,closed,over,exp,bad};
+}
+function zipGroups(){
+  const m=new Map();
+  for(const f of selFiles()){const i=f.name.indexOf(' › ');const zip=i>0?f.name.slice(0,i):'';const inner=i>0?f.name.slice(i+3):f.name;
+    if(!m.has(zip))m.set(zip,[]);m.get(zip).push({f,inner})}
+  return [...m.entries()].sort((a,b)=>(a[0]===''?1:0)-(b[0]===''?1:0)||a[0].localeCompare(b[0],undefined,{numeric:true}));
+}
+function filesCSV(){
+  const rows=[['Zip','Scan file','Scan name','Policy','Scan dates','Hosts','Critical','High','Medium','Low','Info','CAT I','Open','Closed','Closed %','Overdue','Open with exploit','Hosts with login problems']];
+  for(const [zip,list] of zipGroups())for(const {f,inner} of list){const t=fileStats(f.items);rows.push([zip||'(loaded directly)',inner,f.report,f.policy,scanRange(f),t.hosts,t.sev[4],t.sev[3],t.sev[2],t.sev[1],t.sev[0],t.cat1,t.open,t.closed,pct(t.closed,t.n),t.over,t.exp,t.bad])}
+  return toCSV(rows);
+}
+function rptFiles(){
+  const gs=zipGroups();
+  const nFiles=gs.reduce((a,g)=>a+g[1].length,0);
+  const all=fileStats([...viewItems()]);
+  const kpi=(n,l)=>`<td><div class="kn">${n}</div><div class="kl">${l}</div></td>`;
+  const sevOn=[4,3,2,1,0].filter(x=>document.querySelector(`[data-sev="${x}"]`)?.checked);
+  const head=`<tr><th>Scan file</th><th>Scan name / policy</th><th>Scan dates</th><th>Hosts</th>${sevOn.map(x=>`<th>${SEVN[x]}</th>`).join('')}<th>CAT I</th><th>Open</th><th>Closed</th><th>Overdue</th><th>Login problems</th></tr>`;
+  const cells=(t)=>`<td>${t.hosts}</td>${sevOn.map(x=>`<td>${t.sev[x]}</td>`).join('')}<td>${t.cat1}</td><td>${t.open}</td><td>${pct(t.closed,t.n)}%</td><td>${t.over?'<b>'+t.over+'</b>':0}</td><td>${t.bad?'<b>'+t.bad+'</b>':0}</td>`;
+  return rptHead('Scan Summary by File')+`
+  <table class="kpi"><tr>${kpi(gs.filter(g=>g[0]).length,'Zip files')}${kpi(nFiles,'Scan files')}${kpi(all.hosts,'Hosts')}${kpi(all.open,'Open findings')}${kpi(all.cat1,'CAT I')}${kpi(all.over,'Overdue')}</tr></table>
+  <p>Totals across all checked scans, with duplicates removed: ${all.n.toLocaleString()} findings (${sevOn.map(x=>SEVN[x]+' '+all.sev[x]).join(', ')}), ${pct(all.closed,all.n)}% closed.${all.bad?` ${all.bad} host(s) had login problems.`:''}</p>
+  ${gs.map(([zip,list])=>{const t=fileStats(list.flatMap(x=>x.f.items));
+    return `<h2>${zip?esc(zip):'Loaded directly (not zipped)'}</h2>
+    <p style="margin:0 0 4px">${list.length} scan file(s) · ${t.hosts} host(s) · ${t.open} open · ${t.over} overdue${t.bad?` · <b>${t.bad} host(s) with login problems</b>`:''}</p>
+    <table><thead>${head}</thead><tbody>
+    ${list.map(({f,inner})=>`<tr><td>${esc(inner)}</td><td>${esc(f.report||'')}${f.policy?`<br><span style="color:#555">${esc(f.policy)}</span>`:''}</td><td style="white-space:nowrap">${esc(scanRange(f))}</td>${cells(fileStats(f.items))}</tr>`).join('')}
+    ${list.length>1?`<tr style="font-weight:700;background:#f1f3f5"><td colspan="3">${zip?'Zip total':'Total'}</td>${cells(t)}</tr>`:''}
+    </tbody></table>`}).join('')||'<p>No scans checked.</p>'}
+  <p class="note">Counts per file come from that file alone, so a host in two files is counted in both. The totals at the top remove duplicates. Severity columns follow the severity filters. Closed means Done, False positive or Risk accepted.</p>`;
+}
+function rptOverdue(){
+  const R=progress();
+  const od=R.A.list.filter(isOver);const gs=groupList(od).map(g=>{const mx=Math.max(...g.items.map(f=>-effDueIn(f)));return {g,mx}}).sort((a,b)=>b.g.sev-a.g.sev||b.mx-a.mx);
+  return rptHead('Overdue Findings Report')+`<p>${od.length} open finding(s) past due across ${gs.length} fix action(s) and ${new Set(od.map(f=>f.hostKey)).size} host(s). Due-date rule: ${esc(slaDesc())}. POA&amp;M items use their milestone date.</p>
+  ${gs.length?`<table><thead><tr><th>Severity</th><th>Fix action</th><th>Status</th><th>Hosts</th><th>Max days overdue</th><th>Host names</th></tr></thead><tbody>
+  ${gs.map(x=>`<tr><td>${sevCell(x.g.sev)}</td><td>${esc(x.g.title)}</td><td>${esc(STL[fixStat(x.g.id)])}</td><td>${x.g.hosts.size}</td><td>${x.mx}</td><td>${esc(hostNames(x.g))}</td></tr>`).join('')}</tbody></table>`:'<p><b>Nothing is overdue.</b></p>'}`;
+}
+function rptExceptions(){
+  const R=progress();
+  const sec=k=>{const l=R.exc.filter(x=>x.status===k);return l.length?`<h2>${esc(STL[k])} (${l.length})</h2><table><thead><tr><th>Fix action</th><th>Severity</th><th>Applies to</th><th>Ticket / CR</th>${k==='poam'?'<th>Milestone</th>':''}<th>Note</th></tr></thead><tbody>${l.map(x=>`<tr><td>${esc(x.g.title)}</td><td>${sevCell(x.g.sev)}</td><td>${esc(x.scope==='All hosts'?'All hosts ('+x.hosts.length+'): '+x.hosts.map(k=>hostShort(S.hostInfo.get(k)||{key:k})).join(', '):x.scope)}</td><td>${esc(x.ticket)}</td>${k==='poam'?`<td>${esc(x.ms)}</td>`:''}<td>${esc(x.note)}</td></tr>`).join('')}</tbody></table>`:''};
+  return rptHead('Exceptions and Tracked Items')+(R.exc.length?`<p>${R.exc.length} item(s): fixes or hosts set to POA&amp;M, Waiting on vendor, Risk accepted or False positive.</p>`+['poam','vendor','ra','fp'].map(sec).join(''):'<p>No exceptions recorded. Set a status on a fix or host in the Fix Plan to track one.</p>');
+}
+function rptHealth(){
+  const hs=healthHosts();const n=k=>hs.filter(h=>h.health.lvl===k).length;
+  const bad=hs.filter(h=>h.health.lvl!=='ok');
+  return rptHead('Scan Health Report')+`<p>${hs.length} host(s): ${n('fail')} with login problems, ${n('warn')} with warnings, ${n('ok')} healthy, ${n('unknown')} unknown. Hosts with login problems look cleaner than they are. Fix credentials and rescan them before reporting.</p>
+  ${bad.length?`<table><thead><tr><th>Status</th><th>Host</th><th>IP</th><th>OS</th><th>What's wrong</th></tr></thead><tbody>${bad.map(h=>`<tr><td>${HLL[h.health.lvl][0]}</td><td>${esc(hostShort(h))}</td><td>${esc(h.ip)}</td><td>${esc(h.os)}</td><td>${h.health.issues.length?h.health.issues.map(i=>esc(i.msg+(i.pid?' (plugin '+i.pid+')':''))+(i.detail?'<br><span style="color:#555">'+esc(i.detail)+'</span>':'')).join('<br>'):'No login status plugins in this file'}</td></tr>`).join('')}</tbody></table>`:'<p><b>Every host scanned with a working login.</b></p>'}`;
+}
+function repHostList(){
+  const H=S.agg.H;
+  if(S.repHosts==='overdue')return H.filter(h=>h.items.some(isOver));
+  if(S.repHosts==='open')return H.filter(h=>h.items.some(f=>!isClosedF(f)));
+  return H;
+}
+function rptHosts(){
+  const hs=repHostList();
+  return rptHead('Host Remediation Worksheets')+`<p>${hs.length} host(s), one per page, sorted by risk.</p>`+(hs.length?hs.map((h,i)=>(i?`<div class="pbrk"></div>`:'')+rptHost(h,true)).join(''):'<p>No hosts match.</p>');
+}
+const REPORTS=[
+  {id:'exec',t:'Executive summary',d:'One page for leadership: headline numbers, severity table, top open fixes, overdue and exceptions.',f:rptExec},
+  {id:'files',t:'Scan summary by file',d:'Each zip with its totals, and every .nessus inside it: scan name, dates, hosts, findings by severity, CAT I, open, closed, overdue and login problems.',f:rptFiles,csv:'files'},
+  {id:'progress',t:'Remediation progress',d:'Full progress report: by severity, remediated, in progress, exceptions, open fix actions and every host.',f:rptProgress,csv:'rem'},
+  {id:'plan',t:'Open fix plan',d:'Work order for engineers: each open fix with the recommended action and the hosts with installed and fixed versions.',f:rptPlan,csv:'plan'},
+  {id:'overdue',t:'Overdue findings',d:'Everything past its due date, worst first, with the hosts involved.',f:rptOverdue},
+  {id:'exceptions',t:'Exceptions and tracked items',d:'POA&M, waiting on vendor, risk accepted and false positives, with tickets, milestones and notes.',f:rptExceptions,csv:'poam',csvl:'eMASS POA&M CSV'},
+  {id:'hosts',t:'Host worksheets',d:'One page per host listing its fixes and status, for handing out or signing off.',f:rptHosts,csv:'find'},
+  {id:'health',t:'Scan health',d:'Hosts with login problems or warnings, so bad scans get fixed before you report.',f:rptHealth,csv:'health'},
+  {id:'compare',t:'Scan comparison',d:'Fixed, new and still-open findings against a baseline scan. Needs a baseline on the Compare scans tab.',f:rptCompare,csv:'cmp',need:()=>S.base.size>0}
+];
+function vReports(){
+  const cur=REPORTS.find(x=>x.id===S.rep)||REPORTS[0];
+  const avail=!cur.need||cur.need();
+  let html='';try{html=avail?cur.f():''}catch(e){html='<p>Could not build this report: '+esc(e.message)+'</p>'}
+  return `<div class="reps">
+   <div class="replist" role="radiogroup" aria-label="Report">
+    ${REPORTS.map(x=>`<button class="repc${x.id===cur.id?' on':''}" role="radio" aria-checked="${x.id===cur.id}" data-rep="${x.id}"${x.need&&!x.need()?' title="Load a baseline scan first"':''}><b>${esc(x.t)}</b><span>${esc(x.d)}</span></button>`).join('')}
+    <div class="card" style="margin-top:6px"><b>On every report</b>
+     <label class="fld" style="margin-top:6px">System / enclave<input id="mSys" value="${esc(META.sys)}"></label>
+     <label class="fld">Prepared by<input id="mBy" value="${esc(META.by)}"></label>
+     <label class="fld">Marking (top and bottom)<input id="mMark" value="${esc(META.mark)}" placeholder="e.g. CUI"></label>
+     <p class="mute" style="margin:6px 0 0">Reports use the checked scans and the severity and search filters above.</p></div>
+   </div>
+   <div class="repmain">${repMain(cur,avail,html)}</div></div>`;
+}
+function repMain(cur,avail,html){
+  return `<div class="row" style="margin-top:0"><h3 style="margin:0">${esc(cur.t)}</h3><span class="sp"></span>
+     ${cur.id==='hosts'?`<label class="fld" style="flex:0 1 220px">Hosts<select id="repHosts"><option value="open"${S.repHosts==='open'?' selected':''}>With open findings (${S.agg.H.filter(h=>h.items.some(f=>!isClosedF(f))).length})</option><option value="overdue"${S.repHosts==='overdue'?' selected':''}>With overdue findings (${S.agg.H.filter(h=>h.items.some(isOver)).length})</option><option value="all"${S.repHosts==='all'?' selected':''}>All hosts (${S.agg.H.length})</option></select></label>`:''}
+     <button class="pri" data-print-rep${avail?'':' disabled'}>Print / Save as PDF</button>
+     ${cur.csv&&avail?`<button data-dl="${cur.csv}">${esc(cur.csvl||'Download CSV')}</button>`:''}</div>
+    ${avail?`<div class="paper rp">${META.mark?`<div class="pmkp">${esc(META.mark)}</div>`:''}${html}${META.mark?`<div class="pmkp">${esc(META.mark)}</div>`:''}</div>`:`<div class="warn">This report needs a baseline scan. Load one on the <a class="lk" data-gotab="cmp">Compare scans</a> tab.</div>`}`;
+}
+function refreshPreview(){
+  const m=document.querySelector('.repmain');if(!m)return;
+  const cur=REPORTS.find(x=>x.id===S.rep)||REPORTS[0];const avail=!cur.need||cur.need();
+  let html='';try{html=avail?cur.f():''}catch(e){html='<p>Could not build this report: '+esc(e.message)+'</p>'}
+  const sc=m.querySelector('.paper')?m.querySelector('.paper').scrollTop:0;
+  m.innerHTML=repMain(cur,avail,html);const p=m.querySelector('.paper');if(p)p.scrollTop=sc;
 }
 function printReport(html,name){
   const pa=$('#printArea');
@@ -981,15 +1252,19 @@ function sample(){
     cert:{pluginId:'51192',pluginName:'SSL Certificate Cannot Be Trusted',family:'General',sev:2,stig:'II',port:'443',protocol:'tcp',solution:'Purchase or generate a proper SSL certificate for this service.',synopsis:'The SSL certificate for this service cannot be trusted.'},
     ossl:{pluginId:'185160',pluginName:'RHEL 8 : openssl (RHSA-2023:7877)',family:'Red Hat Local Security Checks',sev:3,stig:'I',iavm:'IAVA:2023-A-0598',patchDate:'2023/12/18',solution:'Update the RHEL openssl package based on the guidance in RHSA-2023:7877.',synopsis:'The remote Red Hat host is missing a security update for openssl.',inst:'openssl-1.1.1k-9.el8_7',fixed:'openssl-1.1.1k-12.el8_9'},
     tls:{pluginId:'104743',pluginName:'TLS Version 1.0 Protocol Detection',family:'Service detection',sev:2,stig:'II',port:'443',protocol:'tcp',solution:'Enable support for TLS 1.2 and 1.3, and disable support for TLS 1.0.',synopsis:'The remote service encrypts traffic using an older version of TLS.'},
+    authfail:{pluginId:'21745',pluginName:'OS Security Patch Assessment Failed',family:'Settings',sev:0,solution:'n/a',synopsis:'Errors prevented OS Security Patch Assessment.',output:'OS Security Patch Assessment is not available because of the following error :\n\nSSH was detected on port 22 but the provided credentials failed. Check the account and its sudo settings.'},
+    lowpriv:{pluginId:'110385',pluginName:'Target Credential Issues by Authentication Protocol - Insufficient Privilege',family:'Settings',sev:0,solution:'n/a',synopsis:'Nessus was able to log in but had insufficient privilege.',output:'Nessus was able to log in to the remote host via SMB, but the account does not have local admin rights; some checks may not have run.'},
+    okauth:{pluginId:'117887',pluginName:'OS Security Patch Assessment Available',family:'Settings',sev:0,solution:'n/a',synopsis:'Nessus was able to log in to the remote host using the provided credentials.',output:'OS Security Patch Assessment is available.'},
     cred:{pluginId:'19506',pluginName:'Nessus Scan Information',family:'Settings',sev:0,solution:'n/a',synopsis:'This plugin displays information about the Nessus scan.'}
   };
   const out=[];
   const add=(h,p,extra={})=>{const o={...h,...p,...extra};
     o.output=p.inst?`\n  Path              : ${p.path||'(package)'}\n  Installed version : ${p.inst}\n  Fixed version     : ${p.fixed}\n`:(p.output||'');
     if(p.pluginId==='19506')o.output=`Credentialed checks : ${h.cred}`;
-    out.push(mk({...o,src:'sample'}))};
+    out.push(mk({...o,src:'Sample data (fictional lab)'}))};
   hosts.forEach((h,i)=>{
     add(h,P.cred);
+    if(h.cred==='no')add(h,P.authfail);else if(h.ip==='10.10.2.26')add(h,P.lowpriv);else add(h,P.okauth);
     if(/Windows 10/.test(h.os)){add(h,P.chrome1);add(h,P.chrome2);if(i%2)add(h,P.kbjan);add(h,P.kbfeb);if(i%3===0)add(h,P.java)}
     if(/Server 2019/.test(h.os)){add(h,P.srv);add(h,P.smb);add(h,P.tls)}
     if(/Red Hat/.test(h.os)){add(h,P.ossl,{iavm:P.ossl.iavm});add(h,P.cert)}
@@ -1005,10 +1280,9 @@ $('#btnZip').onclick=()=>$('#zipIn').click();
 $('#zipIn').onchange=e=>{loadFiles([...e.target.files]);e.target.value=''};
 $('#fileIn').onchange=e=>{loadFiles([...e.target.files]);e.target.value=''};
 $('#baseIn').onchange=e=>{loadFiles([...e.target.files],'base');e.target.value=''};
-$('#files').addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.sel;if(!id)return;e.target.checked?S.sel.add(id):S.sel.delete(id);S.vm=null;S.openHost=S.openPlugin=null;refresh()});
+$('#files').addEventListener('change',e=>{if(e.target.matches('[data-selall-cb]')){e.target.checked?curFiles().forEach(f=>S.sel.add(f.id)):S.sel.clear();S.vm=null;S.openHost=S.openPlugin=null;refresh();return}
+  const id=e.target.dataset&&e.target.dataset.sel;if(!id)return;e.target.checked?S.sel.add(id):S.sel.delete(id);S.vm=null;S.openHost=S.openPlugin=null;refresh()});
 $('#files').addEventListener('click',e=>{
-  if(e.target.closest('[data-selall]')){curFiles().forEach(f=>S.sel.add(f.id));S.vm=null;refresh();return}
-  if(e.target.closest('[data-selnone]')){S.sel.clear();S.vm=null;refresh();return}
   const b=e.target.closest('[data-rmfile]');if(!b)return;const id=b.dataset.rmfile;const f=S.fileList.find(x=>x.id===id);S.fileList=S.fileList.filter(x=>x.id!==id);rebuild();refresh();toast('Removed '+(f?f.name:'file'))});
 $('#files').addEventListener('toggle',e=>{if(e.target.id==='scanDet')S.scanOpen=e.target.open},true);
 $('#sessIn').onchange=async e=>{const f=e.target.files[0];if(f)loadSession(await f.text(),f.name);e.target.value=''};
@@ -1023,18 +1297,32 @@ document.querySelectorAll('.bar input[type=checkbox]').forEach(c=>c.addEventList
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){S.tab=b.dataset.tab;render()}});
 $('#view').addEventListener('change',e=>{
   const id=e.target.id;
+  if(id==='repHosts'){S.repHosts=e.target.value;render();return}
   if(/^sla[1-4]$/.test(id)){SLA.days[id.slice(3)]=Math.max(0,parseInt(e.target.value,10)||0);saveSLA();applySLA();render();toast('Due dates updated');return}
   if(id==='slaBasis'){SLA.basis=e.target.value;saveSLA();applySLA();render();toast('Due dates updated');return}
   const d=e.target.dataset.done;if(d!=null){const g=S.agg.groups.get(d);e.target.checked?DONE.set(d,{id:d,title:g?g.title:d,at:new Date().toISOString()}):(DONE.delete(d),clearHD(d));saveDone();render();return}
-  const hf=e.target.dataset.hdone;if(hf!=null)setHostDone(hf,e.target.dataset.host,e.target.checked);
+  const hf=e.target.dataset.hdone;if(hf!=null){setHostDone(hf,e.target.dataset.host,e.target.checked);return}
+  const ds=e.target.dataset;
+  if(ds.fstat!=null){const v=e.target.value,id=ds.fstat;
+    if(v==='done'){const g=S.agg.groups.get(id);DONE.set(id,{id,title:g?g.title:id,at:new Date().toISOString()});saveDone();setStat(id,{status:'open'})}
+    else{if(DONE.has(id)){DONE.delete(id);saveDone()}setStat(id,{status:v})}
+    render();return}
+  if(ds.fticket!=null){setStat(ds.fticket,{ticket:e.target.value.trim()});return}
+  if(ds.fnote!=null){setStat(ds.fnote,{note:e.target.value.trim()});return}
+  if(ds.fms!=null){setStat(ds.fms,{ms:e.target.value});render();return}
+  if(ds.hstat!=null){setHStat(ds.hstat,ds.host,{status:e.target.value});render();return}
+  if(ds.hnote!=null){setHStat(ds.hnote,ds.host,{note:e.target.value.trim()});return}
 });
-$('#view').addEventListener('input',e=>{const k={mSys:'sys',mBy:'by',mMark:'mark'}[e.target.id];if(k){META[k]=e.target.value;saveMeta()}});
+$('#view').addEventListener('input',e=>{const k={mSys:'sys',mBy:'by',mMark:'mark',mOrg:'org',mCtrl:'ctrl'}[e.target.id];if(k){META[k]=e.target.value;saveMeta();if(S.tab==='reports'){clearTimeout(refreshPreview.t);refreshPreview.t=setTimeout(refreshPreview,250)}}});
 $('#view').addEventListener('click',e=>{
   const t=e.target;
   if(t.closest('.ck'))return;
   const el=k=>t.closest(`[${k}]`);
   let x;
   if(x=el('data-toggle-g')){const id=x.getAttribute('data-toggle-g');S.open.has(id)?S.open.delete(id):S.open.add(id);render();return}
+  if(x=el('data-rep')){S.rep=x.dataset.rep;render();return}
+  if(x=el('data-print-rep')){const cur=REPORTS.find(y=>y.id===S.rep);printReport(cur.f(),`ACAS_${cur.t.replace(/[^\w]+/g,'_')}_${stamp()}`);return}
+  if(x=el('data-gotab')){S.tab=x.getAttribute('data-gotab');render();window.scrollTo(0,0);return}
   if(x=el('data-goto-fix')){const id=x.getAttribute('data-goto-fix');S.tab='fix';S.open.add(id);render();document.querySelector(`[data-g="${CSS.escape(id)}"]`)?.scrollIntoView({block:'start'});return}
   if(x=el('data-goto-host')){S.tab='hosts';S.openHost=x.getAttribute('data-goto-host');render();document.querySelector(`[data-host-row="${CSS.escape(S.openHost)}"]`)?.scrollIntoView({block:'start'});return}
   if(x=el('data-goto-plugin')){S.tab='vulns';S.openPlugin=x.getAttribute('data-goto-plugin');render();document.querySelector(`[data-plugin-row="${CSS.escape(S.openPlugin)}"]`)?.scrollIntoView({block:'start'});return}
@@ -1044,8 +1332,8 @@ $('#view').addEventListener('click',e=>{
     copy([...g.hosts].map(k=>{const h=S.hostInfo.get(k)||{};return ip?(h.ip||k):(h.netbios||h.fqdn||h.ip||k)}).join('\n'),g.hosts.size+' hosts');return}
   if(x=el('data-export-group')){const g=S.agg.groups.get(x.getAttribute('data-export-group'));download(`fix_${g.title.replace(/[^\w.-]+/g,'_').slice(0,50)}_${stamp()}.csv`,findingsCSV(g.items));return}
   if(x=el('data-export-host')){const h=S.agg.hosts.get(x.getAttribute('data-export-host'));download(`host_${hostShort(h).replace(/[^\w.-]+/g,'_')}_${stamp()}.csv`,findingsCSV(h.items));return}
-  if(x=el('data-dl')){const k=x.dataset.dl;k==='plan'?download(`acas_fix_plan_${stamp()}.csv`,planCSV()):k==='rem'?download(`acas_remediated_${stamp()}.csv`,remCSV()):k==='cmp'?download(`acas_scan_comparison_${stamp()}.csv`,cmpCSV()):download(`acas_findings_${stamp()}.csv`,findingsCSV(S.agg.list));return}
-  if(x=el('data-cp')){const k=x.dataset.cp;k==='plan'?copy(planCSV(),'fix plan CSV'):k==='rem'?copy(remCSV(),'remediated CSV'):k==='cmp'?copy(cmpCSV(),'comparison CSV'):copy(findingsCSV(S.agg.list),'findings CSV');return}
+  if(x=el('data-dl')){const k=x.dataset.dl;k==='plan'?download(`acas_fix_plan_${stamp()}.csv`,planCSV()):k==='files'?download(`acas_scan_summary_by_file_${stamp()}.csv`,filesCSV()):k==='health'?download(`acas_scan_health_${stamp()}.csv`,healthCSV()):k==='poam'?download(`emass_poam_${stamp()}.csv`,poamCSV()):k==='rem'?download(`acas_remediated_${stamp()}.csv`,remCSV()):k==='cmp'?download(`acas_scan_comparison_${stamp()}.csv`,cmpCSV()):download(`acas_findings_${stamp()}.csv`,findingsCSV(S.agg.list));return}
+  if(x=el('data-cp')){const k=x.dataset.cp;k==='plan'?copy(planCSV(),'fix plan CSV'):k==='health'?copy(healthCSV(),'scan health CSV'):k==='poam'?copy(poamCSV(),'eMASS POA&M CSV'):k==='rem'?copy(remCSV(),'remediated CSV'):k==='cmp'?copy(cmpCSV(),'comparison CSV'):copy(findingsCSV(S.agg.list),'findings CSV');return}
   if(x=el('data-pdf')){const k=x.dataset.pdf;
     if(k==='compare')printReport(rptCompare(),`ACAS_Scan_Comparison_${stamp()}`);
     else if(k==='progress')printReport(rptProgress(),`ACAS_Remediation_Progress_${stamp()}`);
@@ -1058,6 +1346,7 @@ $('#view').addEventListener('click',e=>{
     if(a==='collapseAll')S.open.clear();
     if(a==='clearDone'){DONE.clear();HD.clear();saveDone();toast('Done marks cleared')}
     if(a==='loadBase'){$('#baseIn').click();return}
+    if(a==='copyBadNames'||a==='copyBadIps'){const b=healthHosts().filter(h=>h.health.lvl==='fail'||h.health.lvl==='warn');copy(b.map(h=>a==='copyBadIps'?(h.ip||h.key):hostShort(h)).join('\n'),b.length+' hosts');return}
     if(a==='clearBase'){S.fileList=S.fileList.filter(f=>f.kind!=='base');rebuild();refresh();return}
     if(a==='markVerified'){const now=new Date().toISOString();let n=0;for(const g of compare().verifiable)if(!DONE.has(g.id)){DONE.set(g.id,{id:g.id,title:g.title,at:now,verified:true});n++}saveDone();toast(n+' fix action(s) marked Done (confirmed by rescan)')}
     if(a==='saveSess'){download(`acas_session_${stamp()}.json`,sessionJSON());return}
@@ -1068,17 +1357,19 @@ $('#view').addEventListener('click',e=>{
 refresh();
 
 /* Compliance Workbench: a read-only snapshot of the checked scans for the
-   System Summary tab. Counts Low and above; Done marks count as fixed. */
+   System Summary tab. Counts Low and above. Closed findings (Done, False
+   positive, Risk accepted) are left out; overdue uses the POA&M milestone
+   date for POA&M items, the same as this tool's own reports. */
 window.cwbSummary=()=>{
   buildHostInfo();applySLA();
   const hosts=new Map();
   for(const f of viewItems()){
     if(f.sev<1)continue;
     let h=hosts.get(f.hostKey);
-    if(!h){const i=S.hostInfo.get(f.hostKey)||{key:f.hostKey};h={key:f.hostKey,name:hostShort(i),ip:i.ip||'',fqdn:i.fqdn||'',netbios:i.netbios||'',os:i.os||'',c:[0,0,0,0,0],over:0,done:0};hosts.set(f.hostKey,h)}
-    if(isDoneF(f))h.done++;else{h.c[f.sev]++;if(isOver(f))h.over++}
+    if(!h){const i=S.hostInfo.get(f.hostKey)||{key:f.hostKey};h={key:f.hostKey,name:hostShort(i),ip:i.ip||'',fqdn:i.fqdn||'',netbios:i.netbios||'',os:i.os||'',c:[0,0,0,0,0],over:0,closed:0,poam:0};hosts.set(f.hostKey,h)}
+    if(isClosedF(f))h.closed++;else{h.c[f.sev]++;if(isOver(f))h.over++;if(fstat(f)==='poam')h.poam++}
   }
-  return {sys:META.sys,mark:META.mark,scans:selFiles().map(f=>f.name),allScans:curFiles().length,hosts:[...hosts.values()]};
+  return {sys:META.sys,by:META.by,mark:META.mark,scans:selFiles().map(f=>f.name),allScans:curFiles().length,hosts:[...hosts.values()]};
 };
 }
 </script>

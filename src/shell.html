@@ -175,7 +175,7 @@ for(const t of TOOLS){
 
 /* ---------------- Backup and restore ---------------- */
 // One file with every saved setting from both tools: My info, templates, drafts,
-// Done marks, report details and due-date settings. Not the checklists or scans
+// Done marks, statuses and notes, report details and due-date settings. Not the checklists or scans
 // themselves: those stay in their own files.
 function ourKeys(){
   const out = {};
@@ -211,7 +211,7 @@ document.getElementById('restoreIn').addEventListener('change', async e=>{
   const when = o.saved ? new Date(o.saved).toLocaleString() : 'an unknown date';
   const unsaved = stigSnapshot().checklists.some(c=>c.dirty);
   const msg = `Restore ${keys.length} saved setting${keys.length===1?'':'s'} from ${file.name} (backed up ${when})?\n\n`
-    + `This replaces My info, templates, drafts, Done marks, report details and due-date settings in this browser.\n\n`
+    + `This replaces My info, templates, drafts, Done marks, statuses and notes, report details and due-date settings in this browser.\n\n`
     + `The workbench then reloads, so open checklists and loaded scans close. `
     + (unsaved ? `You have checklist changes that are NOT saved yet. Cancel and click Save checklists first.` : `Your checklist and scan files are not changed.`);
   if(!confirm(msg)) return;
@@ -250,7 +250,7 @@ function buildRows(stig, acas){
     let r = k ? rows.get(k) : null;
     if(!r){ k = aliases[0] || h.key; r = {name:h.name, os:'', stig:null, acas:null}; rows.set(k+'#acas'+rows.size, r); }
     r.name = h.name || r.name;                          // the scan's short name reads cleanest
-    r.acas = {crit:h.c[4], high:h.c[3], med:h.c[2], low:h.c[1], over:h.over, done:h.done, ip:h.ip, fqdn:h.fqdn};
+    r.acas = {crit:h.c[4], high:h.c[3], med:h.c[2], low:h.c[1], over:h.over, closed:h.closed||0, poam:h.poam||0, ip:h.ip, fqdn:h.fqdn};
     r.os = h.os || r.os;
   }
   const risk = r => (r.stig ? r.stig.c1*10 + r.stig.c2 : 0) + (r.acas ? r.acas.crit*10 + r.acas.high*4 + r.acas.over*5 : 0);
@@ -279,9 +279,9 @@ function renderSummary(){
 
   const T = rows.reduce((t,r)=>{
     if(r.stig){ t.c1+=r.stig.c1; t.c2+=r.stig.c2; t.c3+=r.stig.c3; t.nr+=r.stig.nr; t.total+=r.stig.total; t.cks+=r.stig.cks; }
-    if(r.acas){ t.crit+=r.acas.crit; t.high+=r.acas.high; t.med+=r.acas.med; t.low+=r.acas.low; t.over+=r.acas.over; t.done+=r.acas.done; }
+    if(r.acas){ t.crit+=r.acas.crit; t.high+=r.acas.high; t.med+=r.acas.med; t.low+=r.acas.low; t.over+=r.acas.over; t.closed+=r.acas.closed; t.poam+=r.acas.poam; }
     return t;
-  }, {c1:0,c2:0,c3:0,nr:0,total:0,cks:0,crit:0,high:0,med:0,low:0,over:0,done:0});
+  }, {c1:0,c2:0,c3:0,nr:0,total:0,cks:0,crit:0,high:0,med:0,low:0,over:0,closed:0,poam:0});
 
   const notes = [];
   if(hasStig && hasAcas){
@@ -313,7 +313,7 @@ function renderSummary(){
     <span class="noprint"><button id="sRefresh">Refresh</button> <button id="sCsv">Download CSV</button> <button id="sPrint">Print / Save as PDF</button></span></div>
   <div class="cards">
     <div class="card"><h3>STIG: open findings</h3><div class="nums">${num(T.c1,'CAT I',1)}${num(T.c2,'CAT II')}${num(T.c3,'CAT III')}${num(T.nr,'Not reviewed')}${num(T.total ? Math.round((T.total-T.nr)/T.total*100)+'%' : '–','Reviewed')}</div></div>
-    <div class="card"><h3>ACAS: open findings</h3><div class="nums">${num(T.crit,'Critical',1)}${num(T.high,'High',1)}${num(T.med,'Medium')}${num(T.low,'Low')}${num(T.over,'Overdue',1)}</div></div>
+    <div class="card"><h3>ACAS: open findings</h3><div class="nums">${num(T.crit,'Critical',1)}${num(T.high,'High',1)}${num(T.med,'Medium')}${num(T.low,'Low')}${num(T.over,'Overdue',1)}${num(T.poam,'On POA&amp;M')}</div></div>
     <div class="card"><h3>Hosts</h3><div class="nums">${num(rows.length,'Total')}${num(rows.filter(r=>r.stig&&r.acas).length,'In both')}${num(rows.filter(r=>(r.stig&&r.stig.c1)||(r.acas&&(r.acas.crit||r.acas.over))).length,'Need attention',1)}</div></div>
   </div>
   ${notes.length ? `<ul class="notes">${notes.map(n=>`<li>${n}</li>`).join('')}</ul>` : ''}
@@ -330,7 +330,7 @@ function renderSummary(){
   <tfoot><tr><td colspan="2">Total (${rows.length} host${rows.length===1?'':'s'})</td>
     <td class="r">${T.cks}</td><td class="r">${T.c1}</td><td class="r">${T.c2}</td><td class="r">${T.c3}</td><td class="r">${T.nr}</td><td class="r">${T.total ? Math.round((T.total-T.nr)/T.total*100)+'%' : ''}</td>
     <td class="r">${T.crit}</td><td class="r">${T.high}</td><td class="r">${T.med}</td><td class="r">${T.low}</td><td class="r">${T.over}</td></tr></tfoot></table>
-  <p class="src">STIG counts are Open rules by CAT, from the checklists open on the STIG tab. ACAS counts are open Low to Critical findings (plugin per host per port) from the scans checked on the ACAS tab; findings marked Done there are left out (${T.done} done). Overdue uses the due-date settings on the ACAS tab. Hosts are matched by short name, NetBIOS name or IP.</p>
+  <p class="src">STIG counts are Open rules by CAT, from the checklists open on the STIG tab. ACAS counts are open Low to Critical findings (plugin per host per port) from the scans checked on the ACAS tab; closed findings (Done, False positive, Risk accepted) are left out (${T.closed} closed). Overdue uses the due-date settings on the ACAS tab, or the POA&amp;M milestone date for POA&amp;M items. Hosts are matched by short name, NetBIOS name or IP.</p>
   ${tools}</td></tr></tbody></table>`;
 }
 
@@ -341,10 +341,10 @@ sumEl.addEventListener('click', e=>{
   if(e.target.id==='sCsv' && lastSummary){
     const cell = v => { v=String(v??''); return /[",\n\r]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
     const head = ['Host','FQDN','IP','OS','STIGs','Checklists','STIG CAT I open','STIG CAT II open','STIG CAT III open','STIG not reviewed','STIG rules total',
-                  'ACAS Critical open','ACAS High open','ACAS Medium open','ACAS Low open','ACAS overdue','ACAS done'];
+                  'ACAS Critical open','ACAS High open','ACAS Medium open','ACAS Low open','ACAS overdue','ACAS on POA&M','ACAS closed'];
     const out = [head].concat(lastSummary.rows.map(r=>[r.name, r.acas?r.acas.fqdn:'', r.acas?r.acas.ip:'', r.os,
       r.stig?[...r.stig.stigs].join('; '):'', ...(r.stig?[r.stig.cks,r.stig.c1,r.stig.c2,r.stig.c3,r.stig.nr,r.stig.total]:['','','','','','']),
-      ...(r.acas?[r.acas.crit,r.acas.high,r.acas.med,r.acas.low,r.acas.over,r.acas.done]:['','','','','',''])]));
+      ...(r.acas?[r.acas.crit,r.acas.high,r.acas.med,r.acas.low,r.acas.over,r.acas.poam,r.acas.closed]:['','','','','','',''])]));
     const sys = (lastSummary.meta.sys||'').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-');
     download(`system-summary${sys?'-'+sys:''}-${today()}.csv`, '﻿' + out.map(r=>r.map(cell).join(',')).join('\r\n'), 'text/csv');
   }
