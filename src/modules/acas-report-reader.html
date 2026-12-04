@@ -1134,16 +1134,20 @@ function rptFiles(){
   const gs=zipGroups();
   const nFiles=gs.reduce((a,g)=>a+g[1].length,0);
   const all=fileStats([...viewItems()]);
-  const kpi=(n,l)=>`<td><div class="kn">${n}</div><div class="kl">${l}</div></td>`;
+  // Colors match the other reports: severity pills, red for overdue and login problems, green for closed.
+  const RED='#e8251a',GRN='#1f9d55';
+  const kpi=(n,l,c)=>`<td><div class="kn"${c?` style="color:${c}"`:''}>${n}</div><div class="kl">${l}</div></td>`;
   const sevOn=[4,3,2,1,0].filter(x=>document.querySelector(`[data-sev="${x}"]`)?.checked);
-  const head=`<tr><th>Scan file</th><th>Scan name / policy</th><th>Scan dates</th><th>Hosts</th>${sevOn.map(x=>`<th>${SEVN[x]}</th>`).join('')}<th>CAT I</th><th>Open</th><th>Closed</th><th>Overdue</th><th>Login problems</th></tr>`;
-  const cells=(t)=>`<td>${t.hosts}</td>${sevOn.map(x=>`<td>${t.sev[x]}</td>`).join('')}<td>${t.cat1}</td><td>${t.open}</td><td>${pct(t.closed,t.n)}%</td><td>${t.over?'<b>'+t.over+'</b>':0}</td><td>${t.bad?'<b>'+t.bad+'</b>':0}</td>`;
+  const sevN=(x,n)=>n?`<span class="sev s${x}">${n}</span>`:'<span style="color:#888">0</span>';
+  const hot=n=>n?`<b style="color:${RED}">${n}</b>`:'<span style="color:#888">0</span>';
+  const head=`<tr><th>Scan file</th><th>Scan name / policy</th><th>Scan dates</th><th>Hosts</th>${sevOn.map(x=>`<th>${sevCell(x)}</th>`).join('')}<th>CAT I</th><th>Open</th><th>Closed</th><th>Overdue</th><th>Login problems</th></tr>`;
+  const cells=(t)=>`<td>${t.hosts}</td>${sevOn.map(x=>`<td>${sevN(x,t.sev[x])}</td>`).join('')}<td>${t.cat1?`<span class="cat">${t.cat1}</span>`:'<span style="color:#888">0</span>'}</td><td>${t.open}</td><td${t.closed?` style="color:${GRN};font-weight:600"`:''}>${pct(t.closed,t.n)}%</td><td>${hot(t.over)}</td><td>${hot(t.bad)}</td>`;
   return rptHead('Scan Summary by File')+`
-  <table class="kpi"><tr>${kpi(gs.filter(g=>g[0]).length,'Zip files')}${kpi(nFiles,'Scan files')}${kpi(all.hosts,'Hosts')}${kpi(all.open,'Open findings')}${kpi(all.cat1,'CAT I')}${kpi(all.over,'Overdue')}</tr></table>
-  <p>Totals across all checked scans, with duplicates removed: ${all.n.toLocaleString()} findings (${sevOn.map(x=>SEVN[x]+' '+all.sev[x]).join(', ')}), ${pct(all.closed,all.n)}% closed.${all.bad?` ${all.bad} host(s) had login problems.`:''}</p>
+  <table class="kpi"><tr>${kpi(gs.filter(g=>g[0]).length,'Zip files')}${kpi(nFiles,'Scan files')}${kpi(all.hosts,'Hosts')}${kpi(all.open,'Open findings')}${kpi(all.cat1,'CAT I',all.cat1?'var(--c4)':'')}${kpi(all.over,'Overdue',all.over?RED:'')}</tr></table>
+  <p>Totals across all checked scans, with duplicates removed: ${all.n.toLocaleString()} findings (${sevOn.map(x=>sevCell(x)+' '+all.sev[x]).join(' ')}), ${all.closed?`<b style="color:${GRN}">${pct(all.closed,all.n)}% closed</b>`:'0% closed'}.${all.bad?` <b style="color:${RED}">${all.bad} host(s) had login problems.</b>`:''}</p>
   ${gs.map(([zip,list])=>{const t=fileStats(list.flatMap(x=>x.f.items));
     return `<h2>${zip?esc(zip):'Loaded directly (not zipped)'}</h2>
-    <p style="margin:0 0 4px">${list.length} scan file(s) · ${t.hosts} host(s) · ${t.open} open · ${t.over} overdue${t.bad?` · <b>${t.bad} host(s) with login problems</b>`:''}</p>
+    <p style="margin:0 0 4px">${list.length} scan file(s) · ${t.hosts} host(s) · ${t.open} open · ${t.over?`<b style="color:${RED}">${t.over} overdue</b>`:'0 overdue'}${t.bad?` · <b style="color:${RED}">${t.bad} host(s) with login problems</b>`:''}</p>
     <table><thead>${head}</thead><tbody>
     ${list.map(({f,inner})=>`<tr><td>${esc(inner)}</td><td>${esc(f.report||'')}${f.policy?`<br><span style="color:#555">${esc(f.policy)}</span>`:''}</td><td style="white-space:nowrap">${esc(scanRange(f))}</td>${cells(fileStats(f.items))}</tr>`).join('')}
     ${list.length>1?`<tr style="font-weight:700;background:#f1f3f5"><td colspan="3">${zip?'Zip total':'Total'}</td>${cells(t)}</tr>`:''}

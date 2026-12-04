@@ -3,7 +3,7 @@
 One offline HTML file that combines the **STIG Comment Writer** and the **ACAS Report Reader**. It runs fully offline, so it can be carried into an air-gapped environment.
 
 ## Use it
-1. Download `compliance-workbench-v2.2.0.html` (the version is in the file name), copy it to the machine, and open it in Edge or Chrome.
+1. Download `compliance-workbench-v2.2.1.html` (the version is in the file name), copy it to the machine, and open it in Edge or Chrome.
 2. Use the tabs at the top to switch tools:
    - **STIG Checklists**: the STIG Comment Writer (v1.3.5). Open checklists, evaluate rules and write comments from your templates.
    - **ACAS Scans**: the ACAS Report Reader (v1.3.0). Load scan .zip, .nessus or .csv files, work the Fix Plan, set statuses (POA&M, risk accepted, false positive), check Scan health, and print reports or an eMASS POA&M CSV from the Reports and Export tabs.

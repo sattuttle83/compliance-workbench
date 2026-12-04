@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 2.2.1 - 2026-12-04
+
+- **Scan summary by file report has color**, like the other ACAS reports:
+  - severity column headers and counts are colored severity labels
+  - CAT I and Overdue numbers in the top boxes are colored when not zero
+  - overdue counts and login problems are red, and closed % is green when above zero
+  - This applies to the on-screen preview and the printed PDF. It's a change to the ACAS Report Reader code inside the workbench.
+
 ## 2.2.0 - 2026-12-04
 
 - **ACAS Report Reader updated to v1.3.0** (was v1.2.1), with everything in that release:
