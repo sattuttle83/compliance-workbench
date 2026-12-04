@@ -165,7 +165,7 @@ td a.lk{white-space:nowrap}
 </head>
 <body>
 <header>
-  <div><h1><b>ACAS</b> Report Reader</h1><div class="sub">v1.3.0 · Runs entirely in this browser. No network, nothing is uploaded.</div></div>
+  <div><h1><b>ACAS</b> Report Reader</h1><div class="sub">v1.3.1 · Runs entirely in this browser. No network, nothing is uploaded.</div></div>
   <div class="sp"></div>
   <button class="pri" id="btnLoad" title=".zip, .nessus or .csv">Load scans</button>
   <button id="btnSample">Load sample data</button>
@@ -263,7 +263,7 @@ function setHStat(fix,host,patch){
 let META={sys:'',by:'',mark:'',org:'',ctrl:'SI-2'};
 try{Object.assign(META,JSON.parse(localStorage.getItem('acasrr.meta')||'{}'))}catch(e){}
 const saveMeta=()=>{try{localStorage.setItem('acasrr.meta',JSON.stringify(META))}catch(e){}};
-const APPV='1.3.0';
+const APPV='1.3.1';
 let SLA={days:{4:21,3:30,2:90,1:180},basis:'patch'};
 try{const s=JSON.parse(localStorage.getItem('acasrr.sla')||'null');if(s&&s.days)SLA={days:{...SLA.days,...s.days},basis:s.basis||'patch'}}catch(e){}
 const saveSLA=()=>{try{localStorage.setItem('acasrr.sla',JSON.stringify(SLA))}catch(e){}};
@@ -1374,6 +1374,44 @@ window.cwbSummary=()=>{
     if(isClosedF(f))h.closed++;else{h.c[f.sev]++;if(isOver(f))h.over++;if(fstat(f)==='poam')h.poam++}
   }
   return {sys:META.sys,by:META.by,mark:META.mark,scans:selFiles().map(f=>f.name),allScans:curFiles().length,hosts:[...hosts.values()]};
+};
+
+/* Compliance Workbench: hooks for Reopen last session, the System Summary host
+   links and shared report details. They only call this tool's own functions. */
+// Keep each scan file as it loads, so the workbench can reopen it next time
+const CWB_FILES=new Map();
+const cwbLoad=loadFiles;
+loadFiles=async function(files,target){
+  for(const f of files)if(!/\.json$/i.test(f.name))CWB_FILES.set((target==='base'?'base:':'cur:')+f.name,{file:f,target:target==='base'?'base':'cur'});
+  return cwbLoad(files,target);
+};
+const cwbHas=(name,kind)=>S.fileList.some(fl=>fl.kind===kind&&(fl.name===name||fl.name.startsWith(name+' › ')));
+window.cwbOpenList=()=>({
+  files:[...CWB_FILES.values()].filter(x=>cwbHas(x.file.name,x.target)),
+  selected:allSel()?null:selFiles().map(f=>f.name)
+});
+window.cwbReopen=async({files,selected})=>{
+  const pick=t=>files.filter(x=>x.target===t&&!cwbHas(x.file.name,t)).map(x=>x.file);
+  const cur=pick('cur'),base=pick('base');
+  if(cur.length)await loadFiles(cur);
+  if(base.length)await loadFiles(base,'base');
+  if(selected){S.sel.clear();for(const f of curFiles())if(selected.some(n=>f.name===n))S.sel.add(f.id);if(!S.sel.size)curFiles().forEach(f=>S.sel.add(f.id));S.vm=null;S.openHost=S.openPlugin=null;refresh()}
+  return {added:cur.length+base.length};
+};
+// Open one host on the Hosts tab (from the System Summary)
+window.cwbFocus=({key})=>{
+  S.tab='hosts';S.openHost=key;render();
+  const row=document.querySelector(`[data-host-row="${CSS.escape(key)}"]`);
+  if(row)row.scrollIntoView({block:'start'});else toast('That host is hidden by the current filters');
+};
+// Shared report details: the workbench keeps Prepared by and Organization the same as STIG My info's name and team
+window.cwbIdentity=set=>{
+  if(set){
+    let changed=false;
+    for(const k of ['by','org'])if(k in set&&(META[k]||'')!==set[k]){META[k]=set[k];changed=true}
+    if(changed){saveMeta();if(['settings','reports','export'].includes(S.tab))render()}
+  }
+  return {by:META.by||'',org:META.org||''};
 };
 }
 </script>

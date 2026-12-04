@@ -1499,6 +1499,60 @@ window.cwbSummary = () => ({
     return {host:ck.host||'', file:ck.fileName||'', stigs:ck.stigs||[], dirty:!!ck.dirty, n};
   })
 });
+
+/* Compliance Workbench: hooks for Reopen last session, the System Summary host
+   links and shared My info. They only call this tool's own functions. */
+// What's open now, so the workbench can reopen it next time
+window.cwbOpenList = () => S.cks.filter(c=>c.type!=='manual').map(c=>({path:c.path||c.fileName, name:c.fileName, handle:c.handle||null}));
+// Reopen checklists the workbench found again: [{file, handle, path}]
+window.cwbReopen = async items => {
+  let added=0; const errors=[];
+  for(const it of items){
+    try{ addChecklist(await it.file.text(), it.file.name, it.handle||null, it.path); added++; }
+    catch(err){ errors.push(`${it.path}: ${err.message}`); }
+  }
+  afterLoad(added, errors);
+  return {added, errors:errors.length};
+};
+// Show one host's rules (from the System Summary), optionally only Open rules of one CAT
+let cwbHost = null;
+const cwbKey = s => { s=String(s||'').trim().toLowerCase(); return /^[\d.]+$/.test(s) || (/^[0-9a-f:]+$/i.test(s) && s.includes(':')) ? s : s.split('.')[0]; };
+const cwbOnHost = ck => cwbHost && (cwbHost.startsWith('file:') ? 'file:'+ck.fileName===cwbHost : cwbKey(ck.host)===cwbHost);
+const cwbFiltered = filtered;
+filtered = function(){ const r = cwbFiltered(); return cwbHost ? r.filter(g=>g.items.some(v=>cwbOnHost(v.ck) && (!$('fStatus').value || v.status===$('fStatus').value))) : r; };
+const cwbChip = document.createElement('div');
+cwbChip.className = 'row'; cwbChip.style.margin = '0'; cwbChip.hidden = true;
+cwbChip.innerHTML = '<span class="muted" style="flex:1">Showing host <b id="cwbHostName"></b></span><button id="cwbHostAll" class="mini">Show all hosts</button>';
+document.querySelector('#side .filters').appendChild(cwbChip);
+$('cwbHostAll').addEventListener('click', ()=>{ cwbHost=null; cwbChip.hidden=true; renderList(); });
+window.cwbFocus = ({host, label, status, cat}) => {
+  cwbHost = host || null;
+  $('q').value=''; $('fStatus').value = status || ''; $('fCat').value = cat || '';
+  cwbChip.hidden = !cwbHost; $('cwbHostName').textContent = label || host || '';
+  renderList();
+  const g = filtered()[0];
+  if(g){
+    S.sel = g.key; const w = getWork(g);
+    const own = g.items.find(v=>cwbOnHost(v.ck));            // show that host's output and comment
+    if(own && w.evHost!==own.ck.id){ w.evHost = own.ck.id; w.currentIndex = g.items.indexOf(own); loadSystem(g, w); }
+    renderList(); renderDetail();
+    const el=document.querySelector('.item.sel'); if(el) el.scrollIntoView({block:'nearest'});
+  } else toast('No rules match on that host');
+};
+// Shared My info: the workbench keeps name and team the same as the ACAS tab's Prepared by and Organization
+window.cwbIdentity = set => {
+  if(set){
+    let changed=false;
+    for(const k of ['name','team']) if(k in set && (S.profile[k]||'')!==set[k]){ S.profile[k]=set[k]; changed=true; }
+    if(changed){
+      store.set('scw.profile', S.profile);
+      if($('dlgProfile').open){ $('pName').value=S.profile.name||''; $('pTeam').value=S.profile.team||''; }
+      S.rules.forEach(g=>{ if(S.work[g.key]) applyAuto(g, S.work[g.key], false); });
+      if(curGroup()) renderDetail();
+    }
+  }
+  return {name:S.profile.name||'', team:S.profile.team||''};
+};
 </script>
 </body>
 </html>

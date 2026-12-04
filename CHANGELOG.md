@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 2.6.0 - 2026-12-04
+
+- **Reopen last session in one click.** The workbench remembers what you had open, and the next visit shows a bar: "Pick up where you left off: 12 checklists from *folder* and 3 ACAS scan files". **Reopen last session** brings it all back:
+  - **STIG:** the checklist folder you opened and the checklists you picked from it. Edge asks once to allow access to the folder, and auto-save to the checklists keeps working. Checklists opened with **Open files** come back too.
+  - **ACAS:** the scan files you loaded and which scans were checked. Copies of the scan files are kept in this browser, so no permission is needed.
+  - **Not now** hides the bar. **Forget** deletes the remembered folder and the copies of your scan files.
+- **Click through from the System Summary.**
+  - A host name or a STIG number opens the STIG tab filtered to that host's rules: CAT I/II/III open the Open rules of that CAT, and Not reviewed opens the Not Reviewed rules. A "Showing host DC01 · Show all hosts" chip shows the filter.
+  - An ACAS number opens that host's worksheet on the ACAS Hosts tab.
+- **Enter your name and team once.** STIG My info **name** and **team** and the ACAS tab's **Prepared by** and **Office/Org** stay the same, both ways, as you type. Comments and report PDFs pick up the change.
+- **ACAS Report Reader updated to v1.3.1.** The colored Scan summary by file report from 2.2.1 is now part of the standalone ACAS Report Reader too, so it won't be lost when ACAS is next updated.
+- **Autosave never waits more than about half a second** after a change, even when several changes come in a row. Before, each new change restarted the wait.
+- Each tool has a few more small workbench hooks at the end of its script (`cwbOpenList`, `cwbReopen`, `cwbFocus`, `cwbIdentity`), next to `cwbSummary`. They only call the tool's own functions.
+
 ## 2.5.0 - 2026-12-04
 
 - **The save file autosaves.** The first time you click **Save**, you pick where the .json file goes. From then on the workbench rewrites that file every time something changes, within about half a second. That covers:

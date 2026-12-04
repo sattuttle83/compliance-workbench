@@ -34,6 +34,12 @@ body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);fo
 #asState.warn{color:#f0c560}
 #asState.bad{color:#ff8a80}
 #bar #asState button{padding:2px 8px;font-size:12px}
+#reopen{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 14px;background:light-dark(#e8f1fb,#1f2a3a);border-bottom:1px solid var(--line);font-size:13px}
+#reopen[hidden]{display:none}
+#reopen .sp{flex:1}
+#reopen button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:4px 12px;border-radius:6px;cursor:pointer}
+#reopen button.pri{background:#1f5fa8;border-color:#1f5fa8;color:#fff;font-weight:600}
+#reopen .mute{color:var(--muted)}
 #frames{flex:1;position:relative;min-height:0}
 #frames iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
 #frames iframe[hidden],#summary[hidden]{display:none}
@@ -62,6 +68,9 @@ table.sum th.grp{text-align:center}
 table.sum td.r,table.sum th.r{text-align:right}
 table.sum td.hot{color:var(--bad);font-weight:700;background:var(--bad-bg)}
 table.sum td.none{color:var(--muted);font-style:italic}
+table.sum [data-gs],table.sum [data-ga]{cursor:pointer}
+table.sum td[data-gs]:hover,table.sum td[data-ga]:hover,table.sum a[data-gs]:hover,table.sum a[data-ga]:hover{text-decoration:underline;outline:2px solid #7fb0ff;outline-offset:-2px}
+table.sum a{color:inherit;text-decoration:none}
 table.sum tfoot td{font-weight:700;background:var(--bg)}
 .host small{display:block;color:var(--muted);font-size:11.5px}
 .empty{max-width:640px;margin:50px auto;color:var(--muted)}
@@ -104,6 +113,7 @@ table.pg>thead>tr>td,table.pg>tfoot>tr>td,table.pg>tbody>tr>td{padding:0;border:
     <input type="file" id="restoreIn" accept=".json,application/json">
   </div>
 </div>
+<div id="reopen" hidden></div>
 <div id="frames"><div id="summary" hidden></div></div>
 <div id="toast"></div>
 <script>
@@ -154,6 +164,7 @@ function frameFor(t){
   f.srcdoc = MODULE_SRC[t.key];
   f.addEventListener('load', ()=>{
     if(t.hide){ try{ const st=f.contentDocument.createElement('style'); st.textContent=t.hide; f.contentDocument.head.appendChild(st); }catch(e){} }
+    watchPickers(t.key, f);
     if(current===t.key) syncTitle(t);
   });
   frames.appendChild(f);
@@ -300,11 +311,13 @@ async function pickSaveFile(){
     return h;
   }catch(err){ if(err && err.name!=='AbortError') toast('Could not open the save dialog: '+err.message, 5000); return null; }
 }
-// Something changed in either tool's saved data: write the file shortly after.
+// Something changed in either tool's saved data: write the file shortly after. The first
+// change starts the timer and later ones ride along, so a steady stream of changes can't
+// keep pushing the save back. The write always takes the latest settings.
 function scheduleAutosave(){
   if(!AS.handle) return;
   if(AS.state==='paused'){ renderAS(); return; }
-  clearTimeout(AS.timer);
+  if(AS.timer) return;
   AS.timer = setTimeout(()=>{ AS.timer=null; writeFile(); }, 400);
 }
 window.addEventListener('storage', e=>{
@@ -408,6 +421,186 @@ async function restoreFrom(file, handle){
   else { AS.state='paused'; renderAS(); }
 })();
 
+/* ---------------- Talking to the tools ---------------- */
+// Wait until a tool's frame has loaded and offers a workbench hook (see the end of each tool's script).
+async function hookOf(key, name, ms=15000){
+  const t = TOOLS.find(x=>x.key===key); const f = frameFor(t);
+  const end = Date.now() + ms;
+  while(Date.now() < end){
+    try{ const fn = f.contentWindow && f.contentWindow[name]; if(typeof fn==='function') return fn; }catch(e){}
+    await new Promise(r=>setTimeout(r, 50));
+  }
+  return null;
+}
+const hookNow = (key, name) => { try{ const f=loaded[key]; const fn=f && f.contentWindow[name]; return typeof fn==='function' ? fn : null; }catch(e){ return null; } };
+
+/* ---------------- Shared My info ---------------- */
+// STIG My info name/team and the ACAS tab's Prepared by/Organization are the same person,
+// so a change on either side is copied to the other. When the other tool isn't open yet,
+// its saved settings are updated directly and it picks them up when it opens.
+const readJSON = k => { try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } };
+function shareIdentity(fromKey){
+  if(fromKey==='scw.profile'){
+    const p = readJSON('scw.profile'); if(!p) return;
+    const want = {by:p.name||'', org:p.team||''};
+    const fn = hookNow('acas', 'cwbIdentity');
+    if(fn){ fn(want); return; }
+    const m = Object.assign({sys:'', by:'', mark:'', org:'', ctrl:'SI-2'}, readJSON('acasrr.meta')||{});
+    if(m.by!==want.by || (m.org||'')!==want.org){ Object.assign(m, want); try{ localStorage.setItem('acasrr.meta', JSON.stringify(m)); scheduleAutosave(); }catch(e){} }
+  } else {
+    const m = readJSON('acasrr.meta'); if(!m) return;
+    const want = {name:m.by||'', team:m.org||''};
+    const fn = hookNow('stig', 'cwbIdentity');
+    if(fn){ fn(want); return; }
+    const p = Object.assign({name:'',role:'',team:'',isso:'',ao:'',env:'SIL',prod:'',fmt:'YYYY-MM-DD',evloc:''}, readJSON('scw.profile')||{});
+    if(p.name!==want.name || (p.team||'')!==want.team){ Object.assign(p, want); try{ localStorage.setItem('scw.profile', JSON.stringify(p)); scheduleAutosave(); }catch(e){} }
+  }
+}
+const idTimers = {};
+window.addEventListener('storage', e=>{
+  if(e.storageArea!==localStorage || (e.key!=='scw.profile' && e.key!=='acasrr.meta')) return;
+  clearTimeout(idTimers[e.key]); idTimers[e.key] = setTimeout(()=>shareIdentity(e.key), 300);
+});
+// On start, fill in whichever side is still empty from the other.
+(()=>{
+  const p = readJSON('scw.profile')||{}, m = readJSON('acasrr.meta')||{};
+  if((p.name && !m.by) || (p.team && !m.org)){
+    const mm = Object.assign({sys:'', by:'', mark:'', org:'', ctrl:'SI-2'}, m); if(!mm.by) mm.by=p.name||''; if(!mm.org) mm.org=p.team||'';
+    try{ localStorage.setItem('acasrr.meta', JSON.stringify(mm)); }catch(e){}
+  }
+  if((m.by && !p.name) || (m.org && !p.team)){
+    const pp = Object.assign({name:'',role:'',team:'',isso:'',ao:'',env:'SIL',prod:'',fmt:'YYYY-MM-DD',evloc:''}, p); if(!pp.name) pp.name=m.by||''; if(!pp.team) pp.team=m.org||'';
+    try{ localStorage.setItem('scw.profile', JSON.stringify(pp)); }catch(e){}
+  }
+})();
+
+/* ---------------- Reopen last session ---------------- */
+// The workbench remembers what was open so the next visit can reopen it in one click:
+//  - STIG: the checklist folder you opened and the checklists picked from it (as file
+//    handles, so auto-save to the checklists keeps working). Edge asks once to allow access.
+//  - ACAS: copies of the scan files you loaded, kept in this browser (IndexedDB), and
+//    which scans were checked. No permission is needed. "Forget" deletes them.
+const SESS = {stigDir:null, touched:{stig:false, acas:false}, sig:{stig:'', acas:''}, saved:null, busy:false};
+const sessGet = () => idb('readonly', st=>st.get('session')).catch(()=>null);
+const sessPut = v => idb('readwrite', st=> v ? st.put(v, 'session') : st.delete('session')).catch(err=>{ console.error(err); toast('Could not remember this session: '+(err&&err.message), 5000); });
+
+// Watch the STIG tool's folder picker so we know which folder its checklists came from.
+function watchPickers(key, f){
+  if(key!=='stig') return;
+  try{
+    const w = f.contentWindow;
+    if(w.showDirectoryPicker){ const orig = w.showDirectoryPicker.bind(w); w.showDirectoryPicker = async (...a)=>{ const d = await orig(...a); SESS.stigDir = d; return d; }; }
+  }catch(e){}
+}
+
+async function captureSession(){
+  if(SESS.busy) return;
+  const stigList = hookNow('stig','cwbOpenList'), acasList = hookNow('acas','cwbOpenList');
+  let changed = false; const next = Object.assign({stig:null, acas:null}, SESS.saved||{});
+  if(stigList){
+    const items = stigList();
+    if(items.length) SESS.touched.stig = true;
+    const sig = items.map(i=>i.path).sort().join('|') + '#' + (SESS.stigDir ? SESS.stigDir.name : '');
+    if(SESS.touched.stig && sig!==SESS.sig.stig){
+      SESS.sig.stig = sig; changed = true;
+      const out = [];
+      for(const it of items){
+        let rel = null;
+        if(SESS.stigDir){
+          try{ if(it.handle){ const r = await SESS.stigDir.resolve(it.handle); if(r) rel = r.join('/'); } else if(it.path.includes('/')) rel = it.path; }catch(e){}
+        }
+        if(rel || it.handle) out.push({path:it.path, rel, handle: rel ? null : it.handle});
+      }
+      next.stig = out.length ? {dir: out.some(o=>o.rel) ? SESS.stigDir : null, dirName: SESS.stigDir ? SESS.stigDir.name : '', items: out} : null;
+    }
+  }
+  if(acasList){
+    const a = acasList();
+    if(a.files.length) SESS.touched.acas = true;
+    const sig = a.files.map(x=>x.target+':'+x.file.name+':'+x.file.size).sort().join('|') + '#' + (a.selected ? a.selected.join('|') : '*');
+    if(SESS.touched.acas && sig!==SESS.sig.acas){
+      SESS.sig.acas = sig; changed = true;
+      next.acas = a.files.length ? {files:a.files, selected:a.selected} : null;
+    }
+  }
+  if(!changed) return;
+  reopenEl.hidden = true;            // you've opened things yourself, so the offer is out of date
+  next.at = new Date().toISOString();
+  SESS.saved = next;
+  await sessPut(next.stig || next.acas ? next : null);
+}
+setInterval(captureSession, 3000);
+window.addEventListener('beforeunload', ()=>{ captureSession(); });
+
+const reopenEl = document.getElementById('reopen');
+function describeSession(v){
+  const parts = [];
+  if(v.stig && v.stig.items.length) parts.push(`${v.stig.items.length} checklist${v.stig.items.length===1?'':'s'}${v.stig.dirName ? ` from <b>${esc(v.stig.dirName)}</b>` : ''}`);
+  if(v.acas && v.acas.files.length) parts.push(`${v.acas.files.length} ACAS scan file${v.acas.files.length===1?'':'s'}`);
+  return parts.join(' and ');
+}
+function showReopen(v){
+  const what = describeSession(v);
+  if(!what){ reopenEl.hidden = true; return; }
+  reopenEl.innerHTML = `<span>Pick up where you left off: ${what}${v.at ? ` <span class="mute">(${esc(new Date(v.at).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}))})</span>` : ''}</span>
+    <span class="sp"></span><button class="pri" id="roGo">Reopen last session</button><button id="roLater">Not now</button>
+    <button id="roForget" title="Delete the remembered folder and the copies of your scan files kept in this browser">Forget</button>`;
+  reopenEl.hidden = false;
+}
+async function resolvePath(dir, rel){
+  const parts = rel.split('/'); let d = dir;
+  for(const name of parts.slice(0,-1)) d = await d.getDirectoryHandle(name);
+  return d.getFileHandle(parts[parts.length-1]);
+}
+async function access(h){   // readwrite if the user allows it, otherwise read-only, otherwise none
+  try{
+    if(await h.queryPermission({mode:'readwrite'})==='granted' || await h.requestPermission({mode:'readwrite'})==='granted') return 'rw';
+    if(await h.queryPermission({mode:'read'})==='granted' || await h.requestPermission({mode:'read'})==='granted') return 'r';
+  }catch(e){}
+  return '';
+}
+async function reopenSession(){
+  const v = SESS.saved; if(!v) return;
+  SESS.busy = true;
+  const done = [], problems = [];
+  try{
+    if(v.stig && v.stig.items.length){
+      const items = []; let dirAccess = '';
+      if(v.stig.dir) dirAccess = await access(v.stig.dir);
+      for(const it of v.stig.items){
+        try{
+          let h = null, acc = '';
+          if(it.rel){ if(!dirAccess) throw new Error('no access to the folder'); h = await resolvePath(v.stig.dir, it.rel); acc = dirAccess; }
+          else if(it.handle){ acc = await access(it.handle); if(!acc) throw new Error('no access to the file'); h = it.handle; }
+          items.push({file: await h.getFile(), handle: acc==='rw' ? h : null, path: it.path});
+        }catch(err){ problems.push(`${it.path}: ${err.name==='NotFoundError' ? 'not found (moved or deleted)' : err.message}`); }
+      }
+      if(v.stig.dir) SESS.stigDir = v.stig.dir;
+      if(items.length){
+        const fn = await hookOf('stig', 'cwbReopen');
+        if(fn){ const r = await fn(items); done.push(`${r.added} checklist${r.added===1?'':'s'}${items.some(i=>!i.handle) ? ' (some read-only: use Save checklists)' : ''}`); SESS.touched.stig = true; }
+      }
+    }
+    if(v.acas && v.acas.files.length){
+      const fn = await hookOf('acas', 'cwbReopen');
+      if(fn){ const r = await fn(v.acas); done.push(`${v.acas.files.length} scan file${v.acas.files.length===1?'':'s'}`); SESS.touched.acas = true; }
+    }
+  } finally { SESS.busy = false; }
+  reopenEl.hidden = true;
+  if(current==='sum') renderSummary();
+  toast((done.length ? 'Reopened ' + done.join(' and ') : 'Nothing was reopened') + (problems.length ? `. ${problems.length} could not be opened: ${problems.slice(0,3).join('; ')}` : ''), problems.length ? 9000 : 3500);
+  captureSession();
+}
+reopenEl.addEventListener('click', async e=>{
+  if(e.target.id==='roGo') reopenSession();
+  if(e.target.id==='roLater') reopenEl.hidden = true;
+  if(e.target.id==='roForget'){
+    if(!confirm('Forget the last session? This deletes the remembered checklist folder and the copies of your ACAS scan files kept in this browser. Your files on disk and your save file are not changed.')) return;
+    SESS.saved = null; SESS.sig = {stig:'', acas:''}; SESS.touched = {stig:false, acas:false}; await sessPut(null); reopenEl.hidden = true; toast('Last session forgotten');
+  }
+});
+sessGet().then(v=>{ if(v && (v.stig || v.acas)){ SESS.saved = v; showReopen(v); } });
+
 /* ---------------- System Summary ---------------- */
 function snapshot(key){
   const f = loaded[key];
@@ -426,7 +619,7 @@ function buildRows(stig, acas){
   for(const c of stig.checklists){
     const k = hostKey(c.host) || ('file:'+c.file);
     let r = rows.get(k);
-    if(!r){ r = {name:c.host || c.file, os:'', stig:{cks:0, stigs:new Set(), c1:0, c2:0, c3:0, nr:0, total:0, dirty:false}, acas:null}; rows.set(k, r); }
+    if(!r){ r = {name:c.host || c.file, os:'', stigKey:k, stig:{cks:0, stigs:new Set(), c1:0, c2:0, c3:0, nr:0, total:0, dirty:false}, acas:null}; rows.set(k, r); }
     const s=r.stig; s.cks++; c.stigs.forEach(x=>s.stigs.add(x));
     s.c1+=c.n.open.high; s.c2+=c.n.open.medium; s.c3+=c.n.open.low; s.nr+=c.n.nr; s.total+=c.n.total; s.dirty ||= c.dirty;
   }
@@ -436,7 +629,7 @@ function buildRows(stig, acas){
     let r = k ? rows.get(k) : null;
     if(!r){ k = aliases[0] || h.key; r = {name:h.name, os:'', stig:null, acas:null}; rows.set(k+'#acas'+rows.size, r); }
     r.name = h.name || r.name;                          // the scan's short name reads cleanest
-    r.acas = {crit:h.c[4], high:h.c[3], med:h.c[2], low:h.c[1], over:h.over, closed:h.closed||0, poam:h.poam||0, ip:h.ip, fqdn:h.fqdn};
+    r.acas = {key:h.key, crit:h.c[4], high:h.c[3], med:h.c[2], low:h.c[1], over:h.over, closed:h.closed||0, poam:h.poam||0, ip:h.ip, fqdn:h.fqdn};
     r.os = h.os || r.os;
   }
   const risk = r => (r.stig ? r.stig.c1*10 + r.stig.c2 : 0) + (r.acas ? r.acas.crit*10 + r.acas.high*4 + r.acas.over*5 : 0);
@@ -484,7 +677,11 @@ function renderSummary(){
   if(acas && acas.allScans > acas.scans.length) notes.push(`Only ${acas.scans.length} of ${acas.allScans} loaded scans are checked on the ACAS tab, so only those are counted.`);
 
   const num = (v, label, hot) => `<div class="num${hot && v ? ' hot':''}"><b>${v}</b><span>${label}</span></div>`;
-  const cell = (v, hot) => `<td class="r${hot && v ? ' hot':''}">${v}</td>`;
+  const cell = (v, hot, go) => `<td class="r${hot && v ? ' hot':''}"${go||''}>${v}</td>`;
+  // Click a host or a number to jump to it: STIG numbers open that host's rules on the
+  // STIG tab (Open rules of that CAT, or Not reviewed); ACAS numbers open the host on the ACAS Hosts tab.
+  const gs = (r, st, cat) => ` data-gs="${esc(r.stigKey)}" data-label="${esc(r.name)}"${st?` data-st="${st}"`:''}${cat?` data-cat="${cat}"`:''} title="Show on the STIG tab"`;
+  const ga = r => ` data-ga="${esc(r.acas.key)}" title="Show on the ACAS tab"`;
   const none = (n, txt) => `<td class="none" colspan="${n}">${txt}</td>`;
   const pctRev = s => s.total ? Math.round((s.total - s.nr) / s.total * 100) + '%' : '';
   // The marking sits in an outer table's header and footer, which the browser
@@ -508,20 +705,30 @@ function renderSummary(){
     <tr><th class="r">Lists</th><th class="r">CAT I</th><th class="r">CAT II</th><th class="r">CAT III</th><th class="r">Not reviewed</th><th class="r">Reviewed</th>
         <th class="r">Critical</th><th class="r">High</th><th class="r">Medium</th><th class="r">Low</th><th class="r">Overdue</th></tr></thead>
   <tbody>${rows.map(r=>`<tr>
-    <td class="host"><b>${esc(r.name)}</b>${r.acas && (r.acas.fqdn || r.acas.ip) ? `<small>${esc([r.acas.fqdn, r.acas.ip].filter(Boolean).join(' · '))}</small>` : ''}${r.stig && r.stig.stigs.size ? `<small>${esc([...r.stig.stigs].join('; '))}</small>` : ''}</td>
+    <td class="host"><b>${r.stig ? `<a href="#"${gs(r)}>${esc(r.name)}</a>` : r.acas ? `<a href="#"${ga(r)}>${esc(r.name)}</a>` : esc(r.name)}</b>${r.acas && (r.acas.fqdn || r.acas.ip) ? `<small>${esc([r.acas.fqdn, r.acas.ip].filter(Boolean).join(' · '))}</small>` : ''}${r.stig && r.stig.stigs.size ? `<small>${esc([...r.stig.stigs].join('; '))}</small>` : ''}</td>
     <td>${esc(r.os)}</td>
-    ${r.stig ? cell(r.stig.cks) + cell(r.stig.c1,1) + cell(r.stig.c2) + cell(r.stig.c3) + cell(r.stig.nr) + `<td class="r">${pctRev(r.stig)}</td>` : none(6, 'No checklist open')}
-    ${r.acas ? cell(r.acas.crit,1) + cell(r.acas.high,1) + cell(r.acas.med) + cell(r.acas.low) + cell(r.acas.over,1) : none(5, 'Not in checked scans')}
+    ${r.stig ? cell(r.stig.cks,0,gs(r)) + cell(r.stig.c1,1,gs(r,'Open','high')) + cell(r.stig.c2,0,gs(r,'Open','medium')) + cell(r.stig.c3,0,gs(r,'Open','low')) + cell(r.stig.nr,0,gs(r,'Not_Reviewed')) + `<td class="r">${pctRev(r.stig)}</td>` : none(6, 'No checklist open')}
+    ${r.acas ? cell(r.acas.crit,1,ga(r)) + cell(r.acas.high,1,ga(r)) + cell(r.acas.med,0,ga(r)) + cell(r.acas.low,0,ga(r)) + cell(r.acas.over,1,ga(r)) : none(5, 'Not in checked scans')}
   </tr>`).join('')}</tbody>
   <tfoot><tr><td colspan="2">Total (${rows.length} host${rows.length===1?'':'s'})</td>
     <td class="r">${T.cks}</td><td class="r">${T.c1}</td><td class="r">${T.c2}</td><td class="r">${T.c3}</td><td class="r">${T.nr}</td><td class="r">${T.total ? Math.round((T.total-T.nr)/T.total*100)+'%' : ''}</td>
     <td class="r">${T.crit}</td><td class="r">${T.high}</td><td class="r">${T.med}</td><td class="r">${T.low}</td><td class="r">${T.over}</td></tr></tfoot></table>
-  <p class="src">STIG counts are Open rules by CAT, from the checklists open on the STIG tab. ACAS counts are open Low to Critical findings (plugin per host per port) from the scans checked on the ACAS tab; closed findings (Done, False positive, Risk accepted) are left out (${T.closed} closed). Overdue uses the due-date settings on the ACAS tab, or the POA&amp;M milestone date for POA&amp;M items. Hosts are matched by short name, NetBIOS name or IP.</p>
+  <p class="src">STIG counts are Open rules by CAT, from the checklists open on the STIG tab. ACAS counts are open Low to Critical findings (plugin per host per port) from the scans checked on the ACAS tab; closed findings (Done, False positive, Risk accepted) are left out (${T.closed} closed). Overdue uses the due-date settings on the ACAS tab, or the POA&amp;M milestone date for POA&amp;M items. Hosts are matched by short name, NetBIOS name or IP.<span class="noprint"> Click a host or a number to go to it.</span></p>
   ${tools}</td></tr></tbody></table>`;
 }
 
-sumEl.addEventListener('click', e=>{
+sumEl.addEventListener('click', async e=>{
   const go = e.target.closest('[data-go]'); if(go){ show(go.dataset.go); return; }
+  const s = e.target.closest('[data-gs]'), a = e.target.closest('[data-ga]');
+  if(s || a){
+    e.preventDefault();
+    const key = s ? 'stig' : 'acas';
+    show(key);
+    const fn = await hookOf(key, 'cwbFocus'); if(!fn) return;
+    if(s) fn({host:s.dataset.gs, label:s.dataset.label, status:s.dataset.st||'', cat:s.dataset.cat||''});
+    else fn({key:a.dataset.ga});
+    return;
+  }
   if(e.target.id==='sRefresh'){ renderSummary(); toast('Summary updated'); }
   if(e.target.id==='sPrint'){ renderSummary(); setTimeout(()=>{ try{ window.print(); }catch(err){ toast('Printing is blocked here.'); } }, 50); }
   if(e.target.id==='sCsv' && lastSummary){
