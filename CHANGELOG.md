@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 2.5.0 - 2026-12-04
+
+- **The save file autosaves.** The first time you click **Save**, you pick where the .json file goes. From then on the workbench rewrites that file every time something changes, within about half a second. That covers:
+  - each ACAS remediation checkbox (fix-level and host-level), status, note, ticket and milestone
+  - report details and due dates
+  - STIG My info, templates and drafts
+- **Status in the top bar:**
+  - "Autosaving to *file* · saved *time*", with **Change** to pick a different file
+  - "Autosave off" until you pick a file
+  - **Autosave paused** with **Resume**, when Edge needs your OK again to edit the file (for example after the browser restarts). Changes made while paused stay in the browser and are written when you click Resume.
+  - **Autosave failed** with the reason and **Retry** / **Change file**, for example a file that was moved, is locked or sits on a share the browser can't write to
+- The workbench remembers the file between visits, so autosave picks up again when you reopen it.
+- **Restore** opens a file dialog. Restoring a workbench save file also makes that file the autosave file, so there is one place to save and restore.
+- This works through the browser's "storage changed" event, so the tool files aren't changed. Browsers without file access (Firefox) still download a save file when you click Save.
+
 ## 2.4.0 - 2026-12-04
 
 - **One place to save and restore.** The top bar's **Save** button (was Backup) saves the settings and tracking from both tools to one .json file:

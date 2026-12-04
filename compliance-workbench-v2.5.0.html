@@ -28,6 +28,12 @@ body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);fo
 #bar .right{margin-left:auto;display:flex;align-items:center;gap:8px}
 #bar .right button{padding:4px 10px;font-size:13px}
 #bar .note{color:var(--bar-mute);font-size:12px}
+#asState{font-size:12px;color:var(--bar-mute);display:flex;align-items:center;gap:6px;white-space:nowrap}
+#asState b{color:var(--bar-ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
+#asState.on::before{content:"";width:8px;height:8px;border-radius:50%;background:#3ccf7a;flex:none}
+#asState.warn{color:#f0c560}
+#asState.bad{color:#ff8a80}
+#bar #asState button{padding:2px 8px;font-size:12px}
 #frames{flex:1;position:relative;min-height:0}
 #frames iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
 #frames iframe[hidden],#summary[hidden]{display:none}
@@ -88,11 +94,12 @@ table.pg>thead>tr>td,table.pg>tfoot>tr>td,table.pg>tbody>tr>td{padding:0;border:
 </head>
 <body>
 <div id="bar">
-  <h1>Compliance Workbench<span>v2.4.0</span></h1>
+  <h1>Compliance Workbench<span>v2.5.0</span></h1>
   <div id="tabs" role="tablist"></div>
   <div class="right">
     <span class="note" title="This page blocks all network access, so nothing can be sent anywhere.">Offline · network blocked</span>
-    <button id="btnBackup" title="Save your settings and tracking from both tools to one .json file">Save</button>
+    <span id="asState" role="status"></span>
+    <button id="btnBackup" title="Save your settings and tracking from both tools to one .json file. The first time, pick where the file goes; after that it autosaves to that file as you make changes.">Save</button>
     <button id="btnRestore" title="Load a workbench save file (or an older ACAS session or STIG profile file)">Restore</button>
     <input type="file" id="restoreIn" accept=".json,application/json">
   </div>
@@ -108,7 +115,7 @@ const MODULE_SRC = {
 </script>
 <script>
 {
-const VERSION = '2.4.0';
+const VERSION = '2.5.0';
 // Each tool keeps its own saved data under its own keys (scw.* and acasrr.*),
 // so they never overwrite each other. The shell uses cwb.*.
 const KEY_PREFIXES = ['scw.', 'acasrr.', 'cwb.'];
@@ -187,8 +194,19 @@ for(const t of TOOLS){
 
 /* ---------------- Save and restore (the one place for both tools) ---------------- */
 // One file with every saved setting from both tools: My info, templates, drafts,
-// Done marks, statuses and notes, report details and due-date settings. Not the checklists or scans
-// themselves: those stay in their own files.
+// Done marks, statuses and notes, report details and due-date settings. Not the
+// checklists or scans themselves: those stay in their own files.
+//
+// Autosave: the first Save asks where to put the file (Edge/Chrome). After that the
+// workbench rewrites that same file whenever either tool changes its saved data,
+// e.g. each ACAS remediation checkbox. The tools write to browser storage, and the
+// browser tells this page about each change with a "storage" event, so the tools
+// themselves need no changes. The file's handle is kept in this browser (IndexedDB)
+// so autosave picks up again next time; the browser may ask once to allow editing.
+const CAN_PICK = !!(window.showSaveFilePicker && window.showOpenFilePicker);
+const AS = {handle:null, state:'off', last:'', err:'', timer:null, chain:Promise.resolve(), pending:false};
+const asEl = document.getElementById('asState');
+
 function ourKeys(){
   const out = {};
   try{
@@ -199,18 +217,139 @@ function ourKeys(){
   }catch(e){ return null; }
   return out;
 }
-document.getElementById('btnBackup').addEventListener('click', ()=>{
+function saveBody(keys){
+  return JSON.stringify({app:'compliance-workbench', kind:'settings-backup', version:VERSION, saved:new Date().toISOString(), keys}, null, 1);
+}
+
+// Tiny IndexedDB store for the file handle (a handle can't go in localStorage).
+function idb(mode, fn){
+  return new Promise((res, rej)=>{
+    let rq; try{ rq = indexedDB.open('compliance-workbench', 1); }catch(e){ rej(e); return; }
+    rq.onupgradeneeded = ()=>rq.result.createObjectStore('kv');
+    rq.onerror = ()=>rej(rq.error);
+    rq.onsuccess = ()=>{ const db=rq.result, tx=db.transaction('kv', mode), st=tx.objectStore('kv'); const r=fn(st);
+      tx.oncomplete=()=>{ db.close(); res(r && 'result' in r ? r.result : undefined); }; tx.onerror=()=>{ db.close(); rej(tx.error); }; };
+  });
+}
+const putHandle = h => idb('readwrite', st => h ? st.put(h, 'saveFile') : st.delete('saveFile')).catch(()=>{});
+const getHandle = () => idb('readonly', st => st.get('saveFile')).catch(()=>null);
+
+function renderAS(){
+  const name = AS.handle ? esc(AS.handle.name) : '';
+  asEl.className = '';
+  if(!CAN_PICK){ asEl.innerHTML = ''; asEl.title = 'This browser can\'t autosave to a file. Click Save to download a save file.'; return; }
+  if(AS.state==='on'){
+    asEl.className = 'on';
+    asEl.title = 'Every change to your settings and tracking is written to this file.';
+    asEl.innerHTML = `Autosaving to <b>${name}</b>${AS.last ? ' · '+AS.last : ''} <button id="asChange" title="Pick a different save file">Change</button>`;
+  } else if(AS.state==='paused'){
+    asEl.className = 'warn';
+    asEl.title = 'The browser needs your OK to keep writing to this file. Changes are kept in the browser until then.';
+    asEl.innerHTML = `Autosave paused: <b>${name}</b> <button id="asResume">Resume</button>`;
+  } else if(AS.state==='error'){
+    asEl.className = 'bad';
+    asEl.title = AS.err;
+    asEl.innerHTML = `Autosave failed: ${esc(AS.err.split('.')[0])} <button id="asResume">Retry</button> <button id="asChange">Change file</button>`;
+  } else {
+    asEl.className = 'warn';
+    asEl.title = 'Click Save once and pick where your save file goes. After that it autosaves.';
+    asEl.innerHTML = 'Autosave off';
+  }
+}
+function explain(err){
+  const n = err && err.name, m = (err && err.message) || String(err);
+  if(n==='NotAllowedError' || n==='SecurityError') return 'The browser took back permission to edit the file. Click Retry and allow editing.';
+  if(n==='NotFoundError') return 'The save file was moved, renamed or deleted. Click Change file to pick it again.';
+  if(n==='NoModificationAllowedError' || /lock|in use/i.test(m)) return 'The save file is locked or read-only. Close it in other programs, then click Retry.';
+  if(n==='QuotaExceededError') return 'The drive is full. Free up space, then click Retry.';
+  return 'The browser could not write the file ('+n+': '+m+'). If it is on a network share or USB drive, pick a file on a local disk with Change file.';
+}
+// Write the current settings to the linked file. Writes run one at a time.
+function writeFile(){
+  if(!AS.handle) return Promise.resolve(false);
+  AS.chain = AS.chain.then(async ()=>{
+    const keys = ourKeys(); if(!keys) return false;
+    try{
+      const w = await AS.handle.createWritable();
+      await w.write(saveBody(keys)); await w.close();
+      AS.state='on'; AS.err='';
+      AS.last = 'saved ' + new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit', second:'2-digit'});
+      renderAS(); return true;
+    }catch(err){
+      console.error(err);
+      if(err && (err.name==='NotAllowedError' || err.name==='SecurityError')){ AS.state='paused'; }
+      else { AS.state='error'; AS.err=explain(err); }
+      renderAS(); return false;
+    }
+  });
+  return AS.chain;
+}
+async function canWrite(h, ask){
+  try{
+    let st = await h.queryPermission({mode:'readwrite'});
+    if(st!=='granted' && ask) st = await h.requestPermission({mode:'readwrite'});
+    return st==='granted';
+  }catch(e){ return false; }
+}
+async function linkFile(h, ask){
+  AS.handle = h; await putHandle(h);
+  if(await canWrite(h, ask)){ AS.state='on'; return writeFile(); }
+  AS.state='paused'; renderAS(); return false;
+}
+async function pickSaveFile(){
+  try{
+    const h = await window.showSaveFilePicker({suggestedName:'compliance-workbench-save.json', id:'cwbSave',
+      types:[{description:'Compliance Workbench save file', accept:{'application/json':['.json']}}]});
+    return h;
+  }catch(err){ if(err && err.name!=='AbortError') toast('Could not open the save dialog: '+err.message, 5000); return null; }
+}
+// Something changed in either tool's saved data: write the file shortly after.
+function scheduleAutosave(){
+  if(!AS.handle) return;
+  if(AS.state==='paused'){ renderAS(); return; }
+  clearTimeout(AS.timer);
+  AS.timer = setTimeout(()=>{ AS.timer=null; writeFile(); }, 400);
+}
+window.addEventListener('storage', e=>{
+  if(e.storageArea!==localStorage) return;
+  if(e.key===null || KEY_PREFIXES.some(p=>e.key.startsWith(p)) && e.key!=='cwb.tab') scheduleAutosave();
+});
+window.addEventListener('beforeunload', ()=>{ if(AS.timer){ clearTimeout(AS.timer); writeFile(); } });
+
+asEl.addEventListener('click', async e=>{
+  if(e.target.id==='asResume'){
+    if(AS.state==='error' && AS.err.startsWith('The save file was moved')){ const h=await pickSaveFile(); if(h) await linkFile(h, true); return; }
+    if(await canWrite(AS.handle, true)){ AS.state='on'; await writeFile(); if(AS.state==='on') toast('Autosave is back on'); }
+    else { AS.state='paused'; renderAS(); toast('The browser did not allow editing the file.'); }
+  }
+  if(e.target.id==='asChange'){ const h = await pickSaveFile(); if(h && await linkFile(h, true)) toast(`Now autosaving to ${h.name}`); }
+});
+
+document.getElementById('btnBackup').addEventListener('click', async ()=>{
   const keys = ourKeys();
   if(!keys){ toast('This browser is blocking saved settings, so there is nothing to save.'); return; }
-  const n = Object.keys(keys).length;
-  if(!n){ toast('Nothing to save yet. Set My info, templates or Done marks first.'); return; }
-  const body = {app:'compliance-workbench', kind:'settings-backup', version:VERSION, saved:new Date().toISOString(), keys};
-  download(`compliance-workbench-save-${today()}.json`, JSON.stringify(body, null, 1), 'application/json');
-  toast(`Saved ${n} setting${n===1?'':'s'} to one file`);
+  if(!CAN_PICK){   // no file access in this browser: download a copy instead
+    download(`compliance-workbench-save-${today()}.json`, saveBody(keys), 'application/json');
+    toast('Downloaded a save file. This browser can\'t autosave to a file.'); return;
+  }
+  if(!AS.handle){
+    const h = await pickSaveFile(); if(!h) return;
+    if(await linkFile(h, true)) toast(`Saved. Changes now autosave to ${h.name}`);
+    return;
+  }
+  if(AS.state!=='on' && !(await canWrite(AS.handle, true))){ AS.state='paused'; renderAS(); toast('The browser did not allow editing the file.'); return; }
+  if(await writeFile()) toast(`Saved to ${AS.handle.name}`);
 });
-document.getElementById('btnRestore').addEventListener('click', ()=>{
-  const inp = document.getElementById('restoreIn'); inp.value=''; inp.click();
+
+document.getElementById('btnRestore').addEventListener('click', async ()=>{
+  if(!CAN_PICK){ const inp = document.getElementById('restoreIn'); inp.value=''; inp.click(); return; }
+  let h;
+  try{ [h] = await window.showOpenFilePicker({id:'cwbSave', types:[{description:'Save file', accept:{'application/json':['.json']}}]}); }
+  catch(err){ if(err && err.name!=='AbortError') toast('Could not open the file dialog: '+err.message, 5000); return; }
+  restoreFrom(await h.getFile(), h);
 });
+document.getElementById('restoreIn').addEventListener('change', e=>{ const f=e.target.files[0]; if(f) restoreFrom(f, null); });
+
 // Restore takes a workbench save file, which replaces every saved setting. It also takes
 // the older files from the standalone tools, which replace only that tool's part:
 // an ACAS session file (.json from ACAS Settings) or a STIG profile (My info export).
@@ -234,8 +373,7 @@ function readSaveFile(o){
   }
   return null;
 }
-document.getElementById('restoreIn').addEventListener('change', async e=>{
-  const file = e.target.files[0]; if(!file) return;
+async function restoreFrom(file, handle){
   let o;
   try{ o = JSON.parse((await file.text()).replace(/^﻿/,'')); }catch(err){ toast(`${file.name} is not a save file (not valid JSON).`, 5000); return; }
   const r = readSaveFile(o);
@@ -243,20 +381,35 @@ document.getElementById('restoreIn').addEventListener('change', async e=>{
   if(!r.keys.length){ toast('That file has no settings in it.'); return; }
   const when = r.when ? ` (saved ${new Date(r.when).toLocaleString()})` : '';
   const unsaved = stigSnapshot().checklists.some(c=>c.dirty);
+  const relink = handle && r.what==='workbench';
   const scope = r.what==='workbench' ? 'This replaces My info, templates, drafts, Done marks, statuses and notes, report details and due-date settings in this browser.'
               : r.what==='acas' ? 'This replaces the ACAS Done marks, statuses and notes, report details and due-date settings in this browser. STIG settings are not changed.'
               : 'This replaces My info on the STIG tab. Nothing else is changed.';
   const msg = `Restore from ${file.name}, ${r.label}${when}?\n\n${scope}\n\n`
+    + (relink ? `Autosave will then keep saving to ${file.name}.\n\n` : '')
     + `The workbench then reloads, so open checklists and loaded scans close. `
     + (unsaved ? `You have checklist changes that are NOT saved yet. Cancel and click Save checklists on the STIG tab first.` : `Your checklist and scan files are not changed.`);
   if(!confirm(msg)) return;
+  if(relink){ await canWrite(handle, true); await putHandle(handle); }
+  clearTimeout(AS.timer); AS.timer=null;
   try{
     if(r.what==='workbench'){ for(const k of Object.keys(ourKeys()||{})) localStorage.removeItem(k); }
     else for(const k of r.replace) localStorage.removeItem(k);
     for(const [k,v] of r.keys) localStorage.setItem(k, v);
   }catch(err){ toast('This browser would not save the settings: '+err.message, 6000); return; }
   location.reload();
-});
+}
+
+// On start: pick up the linked save file from last time.
+(async ()=>{
+  renderAS();
+  if(!CAN_PICK) return;
+  const h = await getHandle();
+  if(!h){ renderAS(); return; }
+  AS.handle = h;
+  if(await canWrite(h, false)){ AS.state='on'; await writeFile(); }   // also catches anything changed while it was paused
+  else { AS.state='paused'; renderAS(); }
+})();
 
 /* ---------------- System Summary ---------------- */
 function snapshot(key){

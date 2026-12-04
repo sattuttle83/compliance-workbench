@@ -3,12 +3,12 @@
 One offline HTML file that combines the **STIG Comment Writer** and the **ACAS Report Reader**. It runs fully offline, so it can be carried into an air-gapped environment.
 
 ## Use it
-1. Download `compliance-workbench-v2.4.0.html` (the version is in the file name), copy it to the machine, and open it in Edge or Chrome.
+1. Download `compliance-workbench-v2.5.0.html` (the version is in the file name), copy it to the machine, and open it in Edge or Chrome.
 2. Use the tabs at the top to switch tools:
    - **STIG Checklists**: the STIG Comment Writer (v1.3.9). Open checklists, evaluate rules, write comments from your templates, and see or reuse each checklist's current comment.
    - **ACAS Scans**: the ACAS Report Reader (v1.3.0). Load scan .zip, .nessus or .csv files, work the Fix Plan, set statuses (POA&M, risk accepted, false positive), check Scan health, and print reports or an eMASS POA&M CSV from the Reports and Export tabs.
    - **System Summary**: each host's open STIG findings next to its open ACAS findings, from whatever is open in the other two tabs. Download it as CSV or print it to PDF. It also lists hosts that are scanned but have no checklist, and the reverse.
-3. Click **Save** in the top bar now and then. It is the one place to save: it writes your settings and tracking from both tools (My info, templates, drafts, Done marks, statuses and notes, report details, due dates) to one .json file. **Restore** loads it back, for example after a browser reset or on another machine. Restore also takes an older ACAS session file or STIG profile export. Checklists stay in their .ckl/.cklb files and scans in their zips.
+3. Click **Save** in the top bar once and pick where your save file goes. It is the one place to save: it holds your settings and tracking from both tools (My info, templates, drafts, Done marks, statuses and notes, report details, due dates) in one .json file, and from then on it **autosaves** to that file every time you change something, such as an ACAS remediation checkbox. The top bar shows the file and when it last saved; if it says **Autosave paused**, click **Resume**. **Restore** loads a save file back, for example after a browser reset or on another machine. Restore also takes an older ACAS session file or STIG profile export. Checklists stay in their .ckl/.cklb files and scans in their zips.
 
 Each tool keeps its work while you switch tabs, and the workbench reopens on the last tab you used.
 
@@ -21,7 +21,7 @@ Each tool runs in its own frame inside the workbench page, so their styles, elem
 src/shell.html                       the tab bar, frame host, System Summary, Save/Restore
 src/modules/stig-comment-writer.html STIG Comment Writer source
 src/modules/acas-report-reader.html  ACAS Report Reader source
-VERSION                              current version, e.g. 2.4.0
+VERSION                              current version, e.g. 2.5.0
 build.py                             builds the single file
 compliance-workbench-v<VERSION>.html the built file (committed, this is what you download)
 ```
